@@ -2,18 +2,16 @@
 #  * gitcommit xxxx
 #  * selinux 1
 
-%define branding default
+%define branding auto
 
 # Our SELinux policy gets built in tests and f21 and lower
 %if %{defined gitcommit}
 %define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC'
 %define selinux 1
+%define branding default
 %endif
 %if 0%{?fedora} > 0 && 0%{?fedora} <= 21
 %define selinux 1
-%endif
-%if 0%{?fedora} > 0 && 0%{?fedora} <= 23
-%define branding fedora
 %endif
 %if 0%{?rhel}
 %define selinux 1
@@ -28,9 +26,9 @@ Name:           cockpit
 %if %{defined gitcommit}
 Version:        %{gitcommit}
 %else
-Version:        0.53
+Version:        0.58
 %endif
-Release:        3%{?dist}
+Release:        2%{?dist}
 Summary:        A user interface for Linux servers
 
 License:        LGPLv2+
@@ -42,8 +40,7 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.bz2
 %endif
 Source1:        cockpit.pam
-Source2:        branding.tar
-Patch0:         chunked-streaming.patch
+Patch10:        branding-full-logo.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -136,6 +133,7 @@ Requires: %{name}-bridge = %{version}-%{release}
 Requires: NetworkManager
 Requires: shadow-utils
 Requires: grep
+Requires: libpwquality
 Requires: /usr/bin/date
 Requires: mdadm
 Requires: lvm2
@@ -147,6 +145,7 @@ Requires: subscription-manager >= 1.13
 %ifarch x86_64 armv7hl
 Provides: %{name}-docker = %{version}-%{release}
 Requires: docker
+Provides: %{name}-kubernetes = %{version}-%{release}
 %endif
 %endif
 Provides: %{name}-assets
@@ -170,10 +169,7 @@ The Cockpit Web Service listens on the network, and authenticates users.
 
 %prep
 %setup -q
-%patch0 -p1
-tar -C branding -xf %{SOURCE2}
-rm -rf branding/default
-mv branding/rhel branding/default
+%patch10 -p 1
 %if 0%{?fedora} == 20
 	sed -i s/unconfined_service_t/unconfined_t/g src/ws/test-server.service.in
 %endif
@@ -247,12 +243,6 @@ touch kubernetes.list
 
 sed -i "s|%{buildroot}||" *.list
 
-# Build the package lists for debug package, and move debug files to installed locations
-find %{buildroot}/debug%{_datadir}/%{name} -type f -o -type l > debug.list
-sed -i "s|%{buildroot}/debug||" debug.list
-tar -C %{buildroot}/debug -cf - . | tar -C %{buildroot} -xf -
-rm -rf %{buildroot}/debug
-
 %if 0%{?rhel}
 # On RHEL subscriptions and docker are part of the shell package
 cat subscriptions.list docker.list >> shell.list
@@ -260,7 +250,16 @@ cat subscriptions.list docker.list >> shell.list
 # The dashboard is not ready for RHEL
 sed -i '/dashboard\/manifest.json/d' shell.list
 rm %{buildroot}%{_datadir}/%{name}/dashboard/manifest.json
+
+# Kubernetes is not ready for RHEL
+rm -rf %{buildroot}%{_datadir}/%{name}/kubernetes
 %endif
+
+# Build the package lists for debug package, and move debug files to installed locations
+find %{buildroot}/debug%{_datadir}/%{name} -type f -o -type l > debug.list
+sed -i "s|%{buildroot}/debug||" debug.list
+tar -C %{buildroot}/debug -cf - . | tar -C %{buildroot} -xf -
+rm -rf %{buildroot}/debug
 
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
@@ -299,10 +298,15 @@ rm %{buildroot}%{_datadir}/%{name}/dashboard/manifest.json
 
 %files pcp
 %{_libexecdir}/cockpit-pcp
+/var/lib/pcp/config/pmlogconf/tools/cockpit
 
 %post pcp
 # HACK - https://bugzilla.redhat.com/show_bug.cgi?id=1185749
 ( cd /var/lib/pcp/pmns && ./Rebuild -du )
+# HACK - https://bugzilla.redhat.com/show_bug.cgi?id=1185764
+# We can't use "systemctl reload-or-try-restart" since systemctl might
+# be out of sync with reality.
+/usr/share/pcp/lib/pmlogger reload
 
 %files shell -f shell.list
 
@@ -320,6 +324,7 @@ rm %{buildroot}%{_datadir}/%{name}/dashboard/manifest.json
 %attr(4750, root, cockpit-ws) %{_libexecdir}/cockpit-session
 %attr(775, -, wheel) %{_sharedstatedir}/%{name}
 %{_datadir}/%{name}/static
+%{_datadir}/%{name}/branding
 
 %pre ws
 getent group cockpit-ws >/dev/null || groupadd -r cockpit-ws
@@ -365,19 +370,19 @@ This package is not yet complete.
 
 %endif
 
-%endif
-
 %ifarch x86_64
 
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
-Requires: kubernetes
+Requires: kubernetes >= 0.16.2
 
 %description kubernetes
 The Cockpit components for visualizing and configuring a Kubernetes
 cluster. Installed on the Kubernetes master. This package is not yet complete.
 
 %files kubernetes -f kubernetes.list
+
+%endif
 
 %endif
 
@@ -437,6 +442,22 @@ fi
 %endif
 
 %changelog
+* Mon May 25 2015 Stef Walter <stefw@redhat.com> - 0.58-2
+- Fix choice of logo for RHEL and Fedora branding
+
+* Fri May 22 2015 Stef Walter <stefw@redhat.com> - 0.58-1
+- Update to 0.58 release rhbz#1223543
+- Fix up wording in branding rhbz#1223362
+
+* Wed May 20 2015 Stef Walter <stefw@redhat.com> - 0.53-6
+- The kubernetes code is not ready for RHEL
+
+* Wed May 20 2015 Stef Walter <stefw@redhat.com> - 0.53-5
+- Fix further branding issues rhbz#1223362
+
+* Wed May 20 2015 Stef Walter <stefw@redhat.com> - 0.53-4
+- Remove "Not ready for use on production servers." rhbz#1223362
+
 * Fri Apr 24 2015 Stef Walter <stefw@redhat.com> - 0.53-3
 - Fix intermittent issue loading packages, that prevents login
 

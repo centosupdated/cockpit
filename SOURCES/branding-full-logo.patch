@@ -1,0 +1,68 @@
+From 8677e511ef32d143b81b83ebb1f7602612a8bec9 Mon Sep 17 00:00:00 2001
+From: Andreas Nilsson <anilsson@redhat.com>
+Date: Mon, 25 May 2015 16:30:12 +0200
+Subject: [PATCH] branding: Look for the full wordmark logos for Fedora and
+ RHEL
+
+Instead of just the square logo
+
+Closes #2343
+Reviewed-by: Stef Walter <stefw@redhat.com>
+---
+ branding/fedora/Makefile.am  | 2 +-
+ branding/fedora/branding.css | 4 ++--
+ branding/rhel/Makefile.am    | 2 +-
+ branding/rhel/branding.css   | 4 ++--
+ 4 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/branding/fedora/Makefile.am b/branding/fedora/Makefile.am
+index 52f03e8..9735066 100644
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -8530,11 +8530,11 @@
+ # Opportunistically use fedora-logos
+ install-data-hook::
+-	$(LN_S) -f /usr/share/pixmaps/fedora-logo-sprite.png $(DESTDIR)$(fedorabrandingdir)/logo.png
++	$(LN_S) -f /usr/share/pixmaps/system-logo-white.png $(DESTDIR)$(fedorabrandingdir)/logo.png
+ 	$(LN_S) -f /usr/share/pixmaps/fedora-logo-sprite.png $(DESTDIR)$(fedorabrandingdir)/apple-touch-icon.png
+ 	$(LN_S) -f /etc/favicon.png $(DESTDIR)$(fedorabrandingdir)/favicon.ico
+ 
+ # Opportunistically use redhat-logos ... yes they're called 'fedora'
+ install-data-hook::
+-	$(LN_S) -f /usr/share/pixmaps/fedora-logo-sprite.png $(DESTDIR)$(rhelbrandingdir)/logo.png
++	$(LN_S) -f /usr/share/pixmaps/system-logo-white.png $(DESTDIR)$(rhelbrandingdir)/logo.png
+ 	$(LN_S) -f /usr/share/pixmaps/fedora-logo-sprite.png $(DESTDIR)$(rhelbrandingdir)/apple-touch-icon.png
+ 	$(LN_S) -f /etc/favicon.png $(DESTDIR)$(rhelbrandingdir)/favicon.ico
+diff --git a/branding/fedora/branding.css b/branding/fedora/branding.css
+index 96acb6e..0e8fa7d 100644
+--- a/branding/fedora/branding.css
++++ b/branding/fedora/branding.css
+@@ -5,8 +5,8 @@ body.login-pf {
+ }
+ 
+ #badge {
+-    width: 64px;
+-    height: 64px;
++    width: 225px;
++    height: 80px;
+     background-image: url("/cockpit/static/logo.png");
+     background-size: contain;
+ }
+diff --git a/branding/rhel/branding.css b/branding/rhel/branding.css
+index 60cd016..5e8434c 100644
+--- a/branding/rhel/branding.css
++++ b/branding/rhel/branding.css
+@@ -11,8 +11,8 @@ body.login-pf {
+ }
+ 
+ #badge {
+-    width: 64px;
+-    height: 64px;
++    width: 225px;
++    height: 80px;
+     background-image: url("/cockpit/static/logo.png");
+     background-size: contain;
+ }
+-- 
+2.4.1
+
