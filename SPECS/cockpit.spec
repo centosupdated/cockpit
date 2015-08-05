@@ -26,9 +26,9 @@ Name:           cockpit
 %if %{defined gitcommit}
 Version:        %{gitcommit}
 %else
-Version:        0.58
+Version:        0.63
 %endif
-Release:        2%{?dist}
+Release:        1%{?dist}
 Summary:        A user interface for Linux servers
 
 License:        LGPLv2+
@@ -40,7 +40,6 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.bz2
 %endif
 Source1:        cockpit.pam
-Patch10:        branding-full-logo.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -90,7 +89,7 @@ BuildRequires: xmlto
 Requires: %{name}-bridge = %{version}-%{release}
 Requires: %{name}-ws = %{version}-%{release}
 Requires: %{name}-shell = %{version}-%{release}
-%ifarch x86_64 armv7hl
+%ifarch x86_64
 Requires: %{name}-docker = %{version}-%{release}
 %endif
 %if 0%{?rhel}
@@ -142,7 +141,7 @@ Requires: udisks2 >= 2.1.0
 %else
 Provides: %{name}-subscriptions = %{version}-%{release}
 Requires: subscription-manager >= 1.13
-%ifarch x86_64 armv7hl
+%ifarch x86_64
 Provides: %{name}-docker = %{version}-%{release}
 Requires: docker
 Provides: %{name}-kubernetes = %{version}-%{release}
@@ -169,7 +168,6 @@ The Cockpit Web Service listens on the network, and authenticates users.
 
 %prep
 %setup -q
-%patch10 -p 1
 %if 0%{?fedora} == 20
 	sed -i s/unconfined_service_t/unconfined_t/g src/ws/test-server.service.in
 %endif
@@ -360,7 +358,7 @@ subscription management.
 
 %package docker
 Summary: Cockpit user interface for Docker containers
-Requires: docker
+Requires: docker >= 1.3.0
 
 %description docker
 The Cockpit components for interacting with Docker and user interface.
@@ -442,6 +440,9 @@ fi
 %endif
 
 %changelog
+* Mon Jul 06 2015 Stef Walter <stefw@redhat.com> - 0.63-1
+- Update to 0.63 release rhbz#1239086
+
 * Mon May 25 2015 Stef Walter <stefw@redhat.com> - 0.58-2
 - Fix choice of logo for RHEL and Fedora branding
 
