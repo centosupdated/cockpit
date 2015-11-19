@@ -1,11 +1,14 @@
 # Globals that might be defined elsewhere
 #  * gitcommit xxxx
 #  * selinux 1
+#  * tag 0.71
 
 %define branding auto
+%define tag 0.77
+%define rel 3.1
 
 %if %{defined gitcommit}
-%define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC'
+%define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC -g'
 %define branding default
 %endif
 
@@ -28,14 +31,17 @@
 %define _hardened_build 1
 
 %define libssh_version 0.7.1
+%if 0%{?fedora} > 0 && 0%{?fedora} < 22
+%define libssh_version 0.6.0
+%endif
 
 Name:           cockpit
 %if %{defined gitcommit}
 Version:        %{gitcommit}
 %else
-Version:        0.71
+Version:        %{tag}
 %endif
-Release:        1%{?dist}
+Release:        %{rel}%{?dist}
 Summary:        A user interface for Linux servers
 
 License:        LGPLv2+
@@ -47,6 +53,8 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.bz2
 %endif
 Source1:        cockpit.pam
+
+Patch10:        cockpit-0.77-24-g4ab6baa.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -62,7 +70,6 @@ BuildRequires: krb5-devel
 BuildRequires: libxslt-devel
 BuildRequires: docbook-style-xsl
 BuildRequires: keyutils-libs-devel
-BuildRequires: dbus-devel
 BuildRequires: glib-networking
 BuildRequires: sed
 
@@ -70,6 +77,7 @@ BuildRequires: glib2-devel >= 2.37.4
 BuildRequires: systemd-devel
 BuildRequires: polkit
 BuildRequires: pcp-libs-devel
+BuildRequires: gdb
 
 %if %{defined gitcommit}
 BuildRequires: npm
@@ -88,6 +96,7 @@ BuildRequires: sed
 BuildRequires: xmlto
 
 Requires: %{name}-bridge = %{version}-%{release}
+Requires: %{name}-networkmanager = %{version}-%{release}
 Requires: %{name}-ws = %{version}-%{release}
 Requires: %{name}-shell = %{version}-%{release}
 Requires: %{name}-storaged = %{version}-%{release}
@@ -128,29 +137,6 @@ Requires: pcp
 %description pcp
 Cockpit support for reading PCP metrics and loading PCP archives.
 
-%package shell
-Summary: Cockpit Shell user interface package
-Requires: %{name}-bridge = %{version}-%{release}
-Requires: NetworkManager
-Requires: shadow-utils
-Requires: grep
-Requires: libpwquality
-Requires: /usr/bin/date
-%if 0%{?rhel}
-Provides: %{name}-subscriptions = %{version}-%{release}
-Requires: subscription-manager >= 1.13
-%ifarch x86_64 armv7hl
-Provides: %{name}-docker = %{version}-%{release}
-Requires: docker >= 1.3.0
-%endif
-%endif
-Provides: %{name}-assets
-Obsoletes: %{name}-assets < 0.32
-BuildArch: noarch
-
-%description shell
-This package contains the Cockpit shell UI assets.
-
 %package ws
 Summary: Cockpit Web Service
 Requires: glib-networking
@@ -169,19 +155,28 @@ The Cockpit Web Service listens on the network, and authenticates users.
 %if 0%{?fedora} == 20
 	sed -i s/unconfined_service_t/unconfined_t/g src/ws/test-server.service.in
 %endif
+# 0.77 and earlier accidentally distributed .gz files
+find pkg -name '*.gz' | xargs gunzip -f
+%patch10 -p1
+sleep 1
+find pkg -name '*.min.*' | xargs touch --date="$(date --iso-8601=seconds)"
+aclocal
 
 %build
 %if %{defined gitcommit}
 env NOCONFIGURE=1 ./autogen.sh
 %endif
+aclocal
+automake --add-missing
+autoconf
 %configure --disable-static --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=%{branding}
-make -j %{?extra_flags} all
+make -j8 %{?extra_flags} all
 %if 0%{?selinux}
 make selinux
 %endif
 
 %check
-make -j check
+make -j8 check
 
 %install
 make install DESTDIR=%{buildroot}
@@ -217,11 +212,17 @@ find %{buildroot}%{_datadir}/%{name}/shell -type f >> shell.list
 echo '%dir %{_datadir}/%{name}/system' >> shell.list
 find %{buildroot}%{_datadir}/%{name}/system -type f >> shell.list
 
+echo '%dir %{_datadir}/%{name}/users' >> shell.list
+find %{buildroot}%{_datadir}/%{name}/users -type f >> shell.list
+
 echo '%dir %{_datadir}/%{name}/subscriptions' > subscriptions.list
 find %{buildroot}%{_datadir}/%{name}/subscriptions -type f >> subscriptions.list
 
 echo '%dir %{_datadir}/%{name}/storage' > storaged.list
 find %{buildroot}%{_datadir}/%{name}/storage -type f >> storaged.list
+
+echo '%dir %{_datadir}/%{name}/network' > networkmanager.list
+find %{buildroot}%{_datadir}/%{name}/network -type f >> networkmanager.list
 
 %ifarch x86_64 armv7hl
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
@@ -247,14 +248,21 @@ sed -i "s|%{buildroot}/usr/src/debug||" debug.list
 tar -C %{buildroot}/usr/src/debug -cf - . | tar -C %{buildroot} -xf -
 rm -rf %{buildroot}/usr/src/debug
 
-# On RHEL subscriptions and docker are part of the shell package
+# On RHEL subscriptions, networkmanager, and docker are part of the shell package
 %if 0%{?rhel}
-cat subscriptions.list docker.list >> shell.list
+cat subscriptions.list docker.list networkmanager.list >> shell.list
+%endif
+
+# Only strip out debug info in non wip builds
+%if %{defined gitcommit}
+%define find_debug_info %{nil}
+%else
+%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} "%{_builddir}/%{?buildsubdir}"
 %endif
 
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
-   %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} "%{_builddir}/%{?buildsubdir}" \
+   %{find_debug_info} \
    cat debug.list >> %{_builddir}/%{?buildsubdir}/debugfiles.list \
 %{nil}
 
@@ -271,9 +279,7 @@ cat subscriptions.list docker.list >> shell.list
 %doc %{_mandir}/man1/cockpit-bridge.1.gz
 %{_bindir}/cockpit-bridge
 %attr(4755, -, -) %{_libexecdir}/cockpit-polkit
-%{_libexecdir}/cockpit-wrapper
 %{_libdir}/security/pam_reauthorize.so
-%{_datadir}/dbus-1/services/com.redhat.Cockpit.service
 
 %files doc
 %exclude %{_docdir}/%{name}/AUTHORS
@@ -293,18 +299,18 @@ cat subscriptions.list docker.list >> shell.list
 # be out of sync with reality.
 /usr/share/pcp/lib/pmlogger reload
 
-%files shell -f shell.list
-
 %files ws
 %doc %{_mandir}/man5/cockpit.conf.5.gz
 %doc %{_mandir}/man8/cockpit-ws.8.gz
 %doc %{_mandir}/man8/remotectl.8.gz
+%doc %{_mandir}/man8/pam_ssh_add.8.gz
 %config(noreplace) %{_sysconfdir}/%{name}
 %config(noreplace) %{_sysconfdir}/pam.d/cockpit
 %{_unitdir}/cockpit.service
 %{_unitdir}/cockpit.socket
 %{_prefix}/lib/firewalld/services/cockpit.xml
 %{_sbindir}/remotectl
+%{_libdir}/security/pam_ssh_add.so
 %{_libexecdir}/cockpit-ws
 %attr(4750, root, cockpit-ws) %{_libexecdir}/cockpit-session
 %attr(775, -, wheel) %{_localstatedir}/lib/%{name}
@@ -326,6 +332,42 @@ test -f %{_bindir}/firewall-cmd && firewall-cmd --reload --quiet || true
 %postun ws
 %systemd_postun_with_restart cockpit.socket
 
+%package shell
+Summary: Cockpit Shell user interface package
+Requires: %{name}-bridge = %{version}-%{release}
+Requires: shadow-utils
+Requires: grep
+Requires: libpwquality
+Requires: /usr/bin/date
+%if 0%{?rhel}
+Provides: %{name}-subscriptions = %{version}-%{release}
+Requires: subscription-manager >= 1.13
+Provides: %{name}-networkmanager = %{version}-%{release}
+Requires: NetworkManager
+%ifarch x86_64 armv7hl
+Provides: %{name}-docker = %{version}-%{release}
+Requires: docker >= 1.3.0
+%endif
+%endif
+Provides: %{name}-assets
+Obsoletes: %{name}-assets < 0.32
+BuildArch: noarch
+
+%description shell
+This package contains the Cockpit shell UI assets.
+
+%files shell -f shell.list
+
+%package storaged
+Summary: Cockpit user interface for storage, using Storaged
+Requires: storaged >= 2.1.1
+BuildArch: noarch
+
+%description storaged
+The Cockpit component for managing storage.  This package uses Storaged.
+
+%files storaged -f storaged.list
+
 # Conditionally built packages below
 
 %if 0%{?rhel} == 0
@@ -340,6 +382,16 @@ This package contains the Cockpit user interface integration with local
 subscription management.
 
 %files subscriptions -f subscriptions.list
+
+%package networkmanager
+Summary: Cockpit user interface for networking, using NetworkManager
+Requires: NetworkManager
+BuildArch: noarch
+
+%description networkmanager
+The Cockpit component for managing networking.  This package uses NetworkManager.
+
+%files networkmanager -f networkmanager.list
 
 %ifarch x86_64 armv7hl
 
@@ -370,15 +422,6 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %files kubernetes -f kubernetes.list
 
 %endif
-
-%package storaged
-Summary: Cockpit user interface for storage, using Storaged
-Requires: storaged >= 2.1.1
-
-%description storaged
-The Cockpit component for managing storage.  This package uses Storaged.
-
-%files storaged -f storaged.list
 
 %if %{defined gitcommit}
 
@@ -436,72 +479,110 @@ fi
 %endif
 
 %changelog
-* Mon Aug 17 2015 Peter <petervo@redhat.com> - 0.71-1
-- Update to 0.71 release.
+* Thu Oct 08 2015 Peter <petervo@redhat.com> - 0.77-3
+- Update cockpit.pam to include pam_reauthorize and pam_ssh_add rhbz#1269623
 
-* Mon Aug 17 2015 Stef Walter <stefw@redhat.com> - 0.70-3
-- Fix systemd dependency
-- Skip -2 because it's built in another branch
+* Wed Sep 30 2015 Stef Walter <stefw@redhat.com> - 0.77-2
+- Fix extreme CPU usage bug rhbz#1266503
+- Fix regressions in 0.77 rhbz#1266566
 
-* Fri Aug 14 2015 Stef Walter <stefw@redhat.com> - 0.70-1
-- Update to 0.70 release rhbz#1253368
+* Tue Sep 22 2015 Stef Walter <stefw@redhat.com> - 0.77-1
+- Work better with multipath storage
+- Deletion of kubernetes objects
+- Cleaner URLs in the bookmark bar
+- Show a warning when adding too many machines
+- Make authentication work when embedding Cockpit
+- Complete componentizing Cockpit
 
-* Fri Jul 24 2015 Peter <petervo@redhat.com> - 0.63-2
-- Build kubernetes package
+* Thu Aug 13 2015 Stef Walter <stefw@redhat.com> - 0.70-2
+- kubernetes-client is not available on kubernetes yet
 
-* Mon Jul 06 2015 Stef Walter <stefw@redhat.com> - 0.63-1
-- Update to 0.63 release rhbz#1239086
+* Wed Aug 12 2015 Stef Walter <stefw@redhat.com> - 0.70-1
+- Update to 0.70 release
+- Depend on kubernetes-client instead of kubernetes
 
-* Mon May 25 2015 Stef Walter <stefw@redhat.com> - 0.58-2
-- Fix choice of logo for RHEL and Fedora branding
+* Thu Aug 06 2015 Stef Walter <stefw@redhat.com> - 0.69-1
+- Update to 0.69 release.
 
-* Fri May 22 2015 Stef Walter <stefw@redhat.com> - 0.58-1
-- Update to 0.58 release rhbz#1223543
-- Fix up wording in branding rhbz#1223362
+* Wed Jul 29 2015 Peter <petervo@redhat.com> - 0.68-1
+- Update to 0.68 release.
 
-* Wed May 20 2015 Stef Walter <stefw@redhat.com> - 0.53-6
-- The kubernetes code is not ready for RHEL
+* Thu Jul 23 2015 Peter <petervo@redhat.com> - 0.66-1
+- Update to 0.66 release
 
-* Wed May 20 2015 Stef Walter <stefw@redhat.com> - 0.53-5
-- Fix further branding issues rhbz#1223362
+* Fri Jul 17 2015 Peter <petervo@redhat.com> - 0.65-2
+- Require libssh 0.7.1 on fedora >= 22 systems
 
-* Wed May 20 2015 Stef Walter <stefw@redhat.com> - 0.53-4
-- Remove "Not ready for use on production servers." rhbz#1223362
+* Wed Jul 15 2015 Peter <petervo@redhat.com> - 0.65-1
+- Update to 0.65 release
 
-* Fri Apr 24 2015 Stef Walter <stefw@redhat.com> - 0.53-3
-- Fix intermittent issue loading packages, that prevents login
+* Wed Jul 08 2015 Peter <petervo@redhat.com> - 0.64-1
+- Update to 0.64 release
 
-* Wed Apr 22 2015 Stef Walter <stefw@redhat.com> - 0.53-2
-- Enable _hardened_build
+* Wed Jul 01 2015 Peter <petervo@redhat.com> - 0.63-1
+- Update to 0.63 release
+- Remove cockpit-docker for armv7hl while docker
+  packages are being fixed
 
-* Tue Apr 21 2015 Stef Walter <stefw@redhat.com> - 0.53-1
+* Thu Jun 25 2015 Peter <petervo@redhat.com> - 0.62-1
+- Update to 0.62 release
+
+* Wed Jun 17 2015 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 0.61-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_23_Mass_Rebuild
+
+* Wed Jun 10 2015 Peter <petervo@redhat.com> - 0.61-1
+- Update to 0.61 release
+
+* Mon Jun 01 2015 Stef Walter <stefw@redhat.com> - 0.60-1
+- Update to 0.60 release
+
+* Wed May 27 2015 Peter <petervo@redhat.com> - 0.59-1
+- Update to 0.59 release
+
+* Fri May 22 2015 Peter <petervo@redhat.com> - 0.58-1
+- Update to 0.58 release
+
+* Wed May 20 2015 Peter <petervo@redhat.com> - 0.57-1
+- Update to 0.57 release
+
+* Wed May 13 2015 Peter <petervo@redhat.com> - 0.56-1
+- Update to 0.56 release
+
+* Wed May 06 2015 Stef Walter <stefw@redhat.com> - 0.55-1
+- Update to 0.55 release
+
+* Fri Apr 24 2015 Peter <petervo@redhat.com> - 0.54-1
+- Update to 0.54 release
+
+* Tue Apr 21 2015 Peter <petervo@redhat.com> - 0.53-1
 - Update to 0.53 release
 
 * Thu Apr 16 2015 Stef Walter <stefw@redhat.com> - 0.52-1
 - Update to 0.52 release
 
-* Wed Apr 15 2015 Stef Walter <stefw@redhat.com> - 0.51-3
-- Disable the dashboard on RHEL
-
-* Wed Apr 15 2015 Stef Walter <stefw@redhat.com> - 0.51-2
-- Remove 'Beta' from branding
-
-* Wed Apr 15 2015 Stef Walter <stefw@redhat.com> - 0.51-1
+* Tue Apr 14 2015 Peter <petervo@redhat.com> - 0.51-1
 - Update to 0.51 release
 
 * Tue Apr 07 2015 Stef Walter <stefw@redhat.com> - 0.50-1
 - Update to 0.50 release
 
-* Wed Apr 01 2015 Stef Walter <stefw@redhat.com> - 0.49-1
+* Wed Apr 01 2015 Stephen Gallagher <sgallagh@redhat.com> 0.49-2
+- Fix incorrect Obsoletes: of cockpit-daemon
+
+* Wed Apr 01 2015 Peter <petervo@redhat.com> - 0.49-1
 - Update to 0.49 release.
 - cockpitd was renamed to cockpit-wrapper the cockpit-daemon
   package was removed and is now installed with the
   cockpit-bridge package.
-- cockpit-docker folded into cockpit-shell
-- cockpit-subscriptions folded into cockpit-shell
 
-* Tue Mar 31 2015 Stef Walter <stefw@redhat.com> - 0.48-1
+* Mon Mar 30 2015 Peter <petervo@redhat.com> - 0.48-1
 - Update to 0.48 release
+
+* Mon Mar 30 2015 Stephen Gallagher <sgallagh@redhat.com> 0.47-2
+- Don't attempt to build cockpit-kubernetes on armv7hl
+
+* Fri Mar 27 2015 Peter <petervo@redhat.com> - 0.47-1
+- Update to 0.47 release, build docker on armvrhl
 
 * Thu Mar 26 2015 Stef Walter <stefw@redhat.com> - 0.46-1
 - Update to 0.46 release
