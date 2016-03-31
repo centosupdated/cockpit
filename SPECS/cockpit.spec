@@ -4,8 +4,8 @@
 #
 
 %define branding auto
-%define tag 0.93
-%define rev 3
+%define tag 0.96
+%define rev 2
 
 %if %{defined gitcommit}
 %define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC -g -DWITH_DEBUG'
@@ -29,7 +29,7 @@ Version:        %{gitcommit}
 %else
 Version:        %{tag}
 %endif
-Release:        %{rev}%{?dist}.0.1
+Release:        %{rev}%{?dist}
 Summary:        A user interface for Linux servers
 
 License:        LGPLv2+
@@ -41,9 +41,7 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
-Patch1:         0001-ws-Recover-from-interruptions-during-read.patch
-Patch2:	        0002-session-Make-sure-we-set-path-in-cockpit-session.patch
-Patch3:	        0003-bridge-Set-a-PATH-if-none-is-set.patch
+Patch1:		0001-test-Fix-selenium-test.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -151,8 +149,6 @@ The Cockpit Web Service listens on the network, and authenticates users.
 %prep
 %setup -q
 %patch1 -p1
-%patch2 -p1
-%patch3 -p1
 
 %build
 exec 2>&1
@@ -177,9 +173,6 @@ mkdir -p $RPM_BUILD_ROOT%{_sysconfdir}/pam.d
 install -p -m 644 tools/cockpit.pam $RPM_BUILD_ROOT%{_sysconfdir}/pam.d/cockpit
 rm -f %{buildroot}/%{_libdir}/cockpit/*.so
 install -p -m 644 AUTHORS COPYING README.md %{buildroot}%{_docdir}/%{name}/
-
-# This is not yet packaged
-rm -rf %{buildroot}%{_datadir}/%{name}/registry
 
 # On RHEL we don't yet show options for changing language
 %if 0%{?rhel}
@@ -234,8 +227,15 @@ touch docker.list
 %ifarch x86_64
 echo '%dir %{_datadir}/%{name}/kubernetes' > kubernetes.list
 find %{buildroot}%{_datadir}/%{name}/kubernetes -type f >> kubernetes.list
+%if %{defined gitcommit}
+%else
+mv %{buildroot}/%{_datadir}/%{name}/registry/manifest.json %{buildroot}/%{_datadir}/%{name}/registry/manifest.disabled
+%endif
+echo '%dir %{_datadir}/%{name}/registry' >> kubernetes.list
+find %{buildroot}%{_datadir}/%{name}/registry -type f >> kubernetes.list
 %else
 rm -rf %{buildroot}/%{_datadir}/%{name}/kubernetes
+rm -rf %{buildroot}/%{_datadir}/%{name}/registry
 touch kubernetes.list
 %endif
 
@@ -251,6 +251,10 @@ rm -rf %{buildroot}/usr/src/debug
 %if 0%{?rhel}
 cat subscriptions.list sosreport.list networkmanager.list >> shell.list
 %endif
+
+# dwz has trouble with the go binaries
+# https://fedoraproject.org/wiki/PackagingDrafts/Go
+%global _dwz_low_mem_die_limit 0
 
 # Only strip out debug info in non wip builds
 %if %{defined gitcommit}
@@ -373,7 +377,9 @@ The Cockpit component for managing storage.  This package uses Storaged.
 
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
-%if 0%{?centos}
+%if 0%{?fedora} > 0 && 0%{?fedora} < 24
+Requires: rpm-ostree >= 2015.10-1
+%else
 Requires: /usr/libexec/rpm-ostreed
 %endif
 
@@ -439,12 +445,17 @@ This package is not yet complete.
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
 Requires: /usr/bin/kubectl
+Requires: %{name}-shell = %{version}-%{release}
+BuildRequires: golang-bin
+BuildRequires: golang-src
 
 %description kubernetes
 The Cockpit components for visualizing and configuring a Kubernetes
 cluster. Installed on the Kubernetes master. This package is not yet complete.
 
 %files kubernetes -f kubernetes.list
+%{_libexecdir}/cockpit-kube-auth
+%{_libexecdir}/cockpit-kube-launch
 
 %endif
 
@@ -461,14 +472,21 @@ pulls in some necessary packages via dependencies.
 %files test-assets
 %{_datadir}/%{name}/playground
 %{_datadir}/cockpit-test-assets
-%{_unitdir}/cockpit-testing.service
-%{_unitdir}/cockpit-testing.socket
 
 %endif
 
 %changelog
-* Mon Feb 22 2016 Johnny Hughes <johnny@centos.org> - 0.93-3.0.1
-- Modified to require rpm-ostree for cockpit-ostree
+* Thu Mar 10 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.96-2
+- Fix selenium tests
+- Fix issue with dwz / go binaries in packages
+
+* Thu Mar 3 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.96-1
+- Update to 0.96 release
+- Fix memory leaks, mostly related to DBus code
+- Compatible with docker 1.10
+- Limit concurrent authentication similar to sshd using 'MaxStartups' setting
+- Fixed up server disconnection UI
+- Navigation fixes 
 
 * Wed Feb 10 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.93-3
 - Fix session path rhbz#1306145
