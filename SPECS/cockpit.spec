@@ -381,7 +381,9 @@ Summary: Cockpit user interface for rpm-ostree
 Requires: rpm-ostree >= 2015.10-1
 %else
 Requires: /usr/libexec/rpm-ostreed
+Requires: rpm-ostree-client >= 2015.11-1
 %endif
+
 
 %description ostree
 The Cockpit components for managing software updates for ostree based systems.
@@ -476,6 +478,9 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
+* Fri Apr  1 2016 Johnny Hughes <johnny@centos.org> - 0.96-2
+- add in Requries rpm-ostree-client to cockpit-ostree for CentOS
+
 * Thu Mar 10 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.96-2
 - Fix selenium tests
 - Fix issue with dwz / go binaries in packages
