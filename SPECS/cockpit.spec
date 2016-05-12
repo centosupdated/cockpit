@@ -4,12 +4,11 @@
 #
 
 %define branding auto
-%define tag 0.96
-%define rev 2
+%define tag 0.103
+%define rev 1
 
 %if %{defined gitcommit}
 %define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC -g -DWITH_DEBUG'
-%define branding default
 %endif
 
 %if 0%{?centos}
@@ -40,8 +39,6 @@ Source0:        cockpit-%{version}.tar.gz
 %else
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
-
-Patch1:		0001-test-Fix-selenium-test.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -90,6 +87,7 @@ Recommends: %{name}-docker = %{version}-%{release}
 %endif
 Suggests: %{name}-pcp = %{version}-%{release}
 Suggests: %{name}-kubernetes = %{version}-%{release}
+Suggests: %{name}-selinux = %{version}-%{release}
 
 # Older releases need to have strict requirements
 %else
@@ -148,14 +146,10 @@ The Cockpit Web Service listens on the network, and authenticates users.
 
 %prep
 %setup -q
-%patch1 -p1
 
 %build
 exec 2>&1
-%if %{defined gitcommit}
-env NOCONFIGURE=1 ./autogen.sh
-%endif
-%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=%{branding} --with-selinux-config-type=etc_t
+%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t
 make -j4 %{?extra_flags} all
 
 %check
@@ -216,6 +210,14 @@ find %{buildroot}%{_datadir}/%{name}/network -type f >> networkmanager.list
 echo '%dir %{_datadir}/%{name}/ostree' > ostree.list
 find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
 
+# on RHEL systems we don't have the required setroubleshoot-server packages
+%if 0%{?rhel}
+rm -rf %{buildroot}%{_datadir}/%{name}/selinux
+%else
+echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
+find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
+%endif
+
 %ifarch x86_64 armv7hl
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
 find %{buildroot}%{_datadir}/%{name}/docker -type f >> docker.list
@@ -225,17 +227,14 @@ touch docker.list
 %endif
 
 %ifarch x86_64
-echo '%dir %{_datadir}/%{name}/kubernetes' > kubernetes.list
-find %{buildroot}%{_datadir}/%{name}/kubernetes -type f >> kubernetes.list
 %if %{defined gitcommit}
 %else
-mv %{buildroot}/%{_datadir}/%{name}/registry/manifest.json %{buildroot}/%{_datadir}/%{name}/registry/manifest.disabled
+rm %{buildroot}/%{_datadir}/%{name}/kubernetes/override.json
 %endif
-echo '%dir %{_datadir}/%{name}/registry' >> kubernetes.list
-find %{buildroot}%{_datadir}/%{name}/registry -type f >> kubernetes.list
+echo '%dir %{_datadir}/%{name}/kubernetes' > kubernetes.list
+find %{buildroot}%{_datadir}/%{name}/kubernetes -type f >> kubernetes.list
 %else
 rm -rf %{buildroot}/%{_datadir}/%{name}/kubernetes
-rm -rf %{buildroot}/%{_datadir}/%{name}/registry
 touch kubernetes.list
 %endif
 
@@ -365,6 +364,7 @@ This package contains the Cockpit shell UI assets.
 
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
+Requires: %{name}-shell = %{version}-%{release}
 Requires: storaged >= 2.1.1
 Requires: storaged-lvm2 >= 2.1.1
 Requires: device-mapper-multipath
@@ -377,13 +377,12 @@ The Cockpit component for managing storage.  This package uses Storaged.
 
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
+Requires: %{name}-shell = %{version}-%{release}
 %if 0%{?fedora} > 0 && 0%{?fedora} < 24
 Requires: rpm-ostree >= 2015.10-1
 %else
 Requires: /usr/libexec/rpm-ostreed
-Requires: rpm-ostree-client >= 2015.11-1
 %endif
-
 
 %description ostree
 The Cockpit components for managing software updates for ostree based systems.
@@ -396,6 +395,7 @@ The Cockpit components for managing software updates for ostree based systems.
 
 %package sosreport
 Summary: Cockpit user interface for diagnostic reports
+Requires: %{name}-shell = %{version}-%{release}
 Requires: sos
 BuildArch: noarch
 
@@ -407,6 +407,7 @@ sosreport tool.
 
 %package subscriptions
 Summary: Cockpit subscription user interface package
+Requires: %{name}-shell = %{version}-%{release}
 Requires: subscription-manager >= 1.13
 BuildArch: noarch
 
@@ -416,8 +417,21 @@ subscription management.
 
 %files subscriptions -f subscriptions.list
 
+%package selinux
+Summary: Cockpit SELinux package
+Requires: %{name}-shell = %{version}-%{release}
+Requires: setroubleshoot-server >= 3.3.3
+BuildArch: noarch
+
+%description selinux
+This package contains the Cockpit user interface integration with the
+utility setroubleshoot to diagnose and resolve SELinux issues.
+
+%files selinux -f selinux.list
+
 %package networkmanager
 Summary: Cockpit user interface for networking, using NetworkManager
+Requires: %{name}-shell = %{version}-%{release}
 Requires: NetworkManager
 BuildArch: noarch
 
@@ -432,6 +446,7 @@ The Cockpit component for managing networking.  This package uses NetworkManager
 
 %package docker
 Summary: Cockpit user interface for Docker containers
+Requires: %{name}-shell = %{version}-%{release}
 Requires: docker >= 1.3.0
 
 %description docker
@@ -465,6 +480,7 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 
 %package test-assets
 Summary: Additional stuff for testing Cockpit
+Requires: %{name}-shell = %{version}-%{release}
 Requires: openssh-clients
 
 %description test-assets
@@ -478,8 +494,17 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
-* Fri Apr  1 2016 Johnny Hughes <johnny@centos.org> - 0.96-2
-- add in Requries rpm-ostree-client to cockpit-ostree for CentOS
+* Tue Apr 19 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.103-1
+- Update to 0.103 release
+- When Cockpit fails to connect to a host, relevant SSH command or host details are displayed to help resolve the issue
+- Docker restart policy can be configured when starting a new container
+- Display a single combined dialog for creating logical volumes
+- Don't offer a 'Computer OU' option when joining IPA domains
+- Display binary journal data correctly
+- Display IEC names (eg: MiB) for disk or file system sizes
+- Refuse to shrink logical volumes and prevent negative sizes in file system partition dialogs
+- Apply strict Content-Security-Policy on most of Cockpit to prevent a number of browser based attacks
+- Numerous other bug fixes and admin interface improvements
 
 * Thu Mar 10 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.96-2
 - Fix selenium tests
