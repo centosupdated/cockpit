@@ -4,7 +4,7 @@
 #
 
 %define branding auto
-%define tag 0.103
+%define tag 0.108
 %define rev 1
 
 %if %{defined gitcommit}
@@ -40,6 +40,8 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
+Patch1:         0001-Makefile.am-fix-make-dist-from-tarballs.patch
+
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
 BuildRequires: pkgconfig(polkit-agent-1) >= 0.105
@@ -64,7 +66,10 @@ BuildRequires: pcp-libs-devel
 BuildRequires: gdb
 
 %if %{defined gitcommit}
+# on fedora 24, nodejs provides npm
+%if 0%{?fedora} > 0 && 0%{?fedora} < 24
 BuildRequires: npm
+%endif
 BuildRequires: nodejs
 # For kerberos tests
 BuildRequires: krb5-server
@@ -146,8 +151,12 @@ The Cockpit Web Service listens on the network, and authenticates users.
 
 %prep
 %setup -q
+%patch1 -p1
 
 %build
+aclocal
+automake --add-missing
+autoconf
 exec 2>&1
 %configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t
 make -j4 %{?extra_flags} all
@@ -494,6 +503,10 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
+* Tue May 31 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.108-1
+- Update to 0.108 release
+- Strict browser security policy for Cockpit is now enforced. This defines which code can be run in a Cockpit session and mitigates a number of browser based attacks.
+
 * Tue Apr 19 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.103-1
 - Update to 0.103 release
 - When Cockpit fails to connect to a host, relevant SSH command or host details are displayed to help resolve the issue
