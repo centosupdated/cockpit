@@ -4,11 +4,15 @@
 #
 
 %define branding auto
-%define tag 0.108
-%define rev 1
+%define tag 0.114
+%define rev 2
 
 %if %{defined gitcommit}
 %define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC -g -DWITH_DEBUG'
+%define stable_api %{gitcommit}
+%else
+# The first version with a stable APIs
+%define stable_api 0.114
 %endif
 
 %if 0%{?centos}
@@ -40,7 +44,8 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
-Patch1:         0001-Makefile.am-fix-make-dist-from-tarballs.patch
+Patch1:	        0001-tools-Update-spec-file-for-lack-of-cockpit-daemon.patch
+Patch2:	        0002-tools-Update-packaging-files-for-stable-0.114-releas.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -66,12 +71,6 @@ BuildRequires: pcp-libs-devel
 BuildRequires: gdb
 
 %if %{defined gitcommit}
-# on fedora 24, nodejs provides npm
-%if 0%{?fedora} > 0 && 0%{?fedora} < 24
-BuildRequires: npm
-%endif
-BuildRequires: nodejs
-# For kerberos tests
 BuildRequires: krb5-server
 %endif
 
@@ -111,7 +110,6 @@ machines.
 
 %package bridge
 Summary: Cockpit bridge server-side component
-Provides: %{name}-daemon
 Obsoletes: %{name}-daemon < 0.48-2
 Requires: polkit
 
@@ -152,11 +150,9 @@ The Cockpit Web Service listens on the network, and authenticates users.
 %prep
 %setup -q
 %patch1 -p1
+%patch2 -p1
 
 %build
-aclocal
-automake --add-missing
-autoconf
 exec 2>&1
 %configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t
 make -j4 %{?extra_flags} all
@@ -183,8 +179,8 @@ echo '{ "linguas": null, "machine-limit": 5 }' > %{buildroot}%{_datadir}/%{name}
 %endif
 
 # Build the package lists for resource packages
-echo '%dir %{_datadir}/%{name}/base1' > shell.list
-find %{buildroot}%{_datadir}/%{name}/base1 -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/base1' > base.list
+find %{buildroot}%{_datadir}/%{name}/base1 -type f >> base.list
 
 echo '%dir %{_datadir}/%{name}/dashboard' >> shell.list
 find %{buildroot}%{_datadir}/%{name}/dashboard -type f >> shell.list
@@ -220,9 +216,7 @@ echo '%dir %{_datadir}/%{name}/ostree' > ostree.list
 find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
 
 # on RHEL systems we don't have the required setroubleshoot-server packages
-%if 0%{?rhel}
-rm -rf %{buildroot}%{_datadir}/%{name}/selinux
-%elseif 0%{?centos_ver}
+%if 0%{?rhel}%{?centos}
 rm -rf %{buildroot}%{_datadir}/%{name}/selinux
 %else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
@@ -289,7 +283,7 @@ cat subscriptions.list sosreport.list networkmanager.list >> shell.list
 %{_datadir}/pixmaps/cockpit.png
 %doc %{_mandir}/man1/cockpit.1.gz
 
-%files bridge
+%files bridge -f base.list
 %doc %{_mandir}/man1/cockpit-bridge.1.gz
 %{_bindir}/cockpit-bridge
 %attr(4755, -, -) %{_libexecdir}/cockpit-polkit
@@ -346,10 +340,11 @@ test -f %{_bindir}/firewall-cmd && firewall-cmd --reload --quiet || true
 
 %postun ws
 %systemd_postun_with_restart cockpit.socket
+%systemd_postun_with_restart cockpit.service
 
 %package shell
 Summary: Cockpit Shell user interface package
-Requires: %{name}-bridge = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
 Requires: shadow-utils
 Requires: grep
 Requires: libpwquality
@@ -359,10 +354,6 @@ Provides: %{name}-subscriptions = %{version}-%{release}
 Requires: subscription-manager >= 1.13
 Provides: %{name}-networkmanager = %{version}-%{release}
 Requires: NetworkManager
-%ifarch x86_64 armv7hl
-Provides: %{name}-docker = %{version}-%{release}
-Requires: docker >= 1.3.0
-%endif
 %endif
 Provides: %{name}-assets
 Obsoletes: %{name}-assets < 0.32
@@ -375,10 +366,18 @@ This package contains the Cockpit shell UI assets.
 
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 Requires: storaged >= 2.1.1
+%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
+Recommends: storaged-lvm2 >= 2.1.1
+Recommends: storaged-iscsi >= 2.1.1
+Recommends: device-mapper-multipath
+%else
 Requires: storaged-lvm2 >= 2.1.1
+Requires: storaged-iscsi >= 2.1.1
 Requires: device-mapper-multipath
+%endif
 BuildArch: noarch
 
 %description storaged
@@ -388,12 +387,12 @@ The Cockpit component for managing storage.  This package uses Storaged.
 
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 %if 0%{?fedora} > 0 && 0%{?fedora} < 24
 Requires: rpm-ostree >= 2015.10-1
 %else
 Requires: /usr/libexec/rpm-ostreed
-Requires: rpm-ostree-client >= 2015.11-1
 %endif
 
 %description ostree
@@ -407,7 +406,8 @@ The Cockpit components for managing software updates for ostree based systems.
 
 %package sosreport
 Summary: Cockpit user interface for diagnostic reports
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 Requires: sos
 BuildArch: noarch
 
@@ -419,7 +419,8 @@ sosreport tool.
 
 %package subscriptions
 Summary: Cockpit subscription user interface package
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 Requires: subscription-manager >= 1.13
 BuildArch: noarch
 
@@ -429,21 +430,10 @@ subscription management.
 
 %files subscriptions -f subscriptions.list
 
-%package selinux
-Summary: Cockpit SELinux package
-Requires: %{name}-shell = %{version}-%{release}
-Requires: setroubleshoot-server >= 3.3.3
-BuildArch: noarch
-
-%description selinux
-This package contains the Cockpit user interface integration with the
-utility setroubleshoot to diagnose and resolve SELinux issues.
-
-%files selinux -f selinux.list
-
 %package networkmanager
 Summary: Cockpit user interface for networking, using NetworkManager
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 Requires: NetworkManager
 BuildArch: noarch
 
@@ -454,11 +444,29 @@ The Cockpit component for managing networking.  This package uses NetworkManager
 
 %endif
 
+%if 0%{?rhel}%{?centos} == 0
+
+%package selinux
+Summary: Cockpit SELinux package
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
+Requires: setroubleshoot-server >= 3.3.3
+BuildArch: noarch
+
+%description selinux
+This package contains the Cockpit user interface integration with the
+utility setroubleshoot to diagnose and resolve SELinux issues.
+
+%files selinux -f selinux.list
+
+%endif
+
 %ifarch x86_64 armv7hl
 
 %package docker
 Summary: Cockpit user interface for Docker containers
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 Requires: docker >= 1.3.0
 
 %description docker
@@ -474,7 +482,8 @@ This package is not yet complete.
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
 Requires: /usr/bin/kubectl
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 BuildRequires: golang-bin
 BuildRequires: golang-src
 
@@ -492,7 +501,8 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 
 %package test-assets
 Summary: Additional stuff for testing Cockpit
-Requires: %{name}-shell = %{version}-%{release}
+Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-shell >= %{stable_api}
 Requires: openssh-clients
 
 %description test-assets
@@ -506,10 +516,28 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
-* Thu Jun 23 2016 Johnny Hughes <johnny@centos.org> - 0.108-1
-- add in Requries rpm-ostree-client to cockpit-ostree for CentOS
-- modify to remove <name>/selinux for CentOS (as well as the original RHEL)
- 
+* Fri Jul 15 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.114-2
+- The API of cockpit-bridge and cockpit-shell is now stable, other components
+  only depend on a version >= 0.114 now, not an exact match to their own version
+
+* Tue Jul 12 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.114-1
+- Update to 0.114 release
+- Red Hat Subscriptions can now specify activation keys and orgs rhbz#1338680
+- Network configuration of the Ethernet MTU rhbz#1339552
+- SSH Host keys are show on system page rhbz#1318414
+- Properly show SSH keys on authentication page rhbz#1336686
+- Use 'active-backup' as the default for new network bonds rhbz#1348066
+- Don't show network interfaces where NM_CONTROLLED=no is set rhbz#1330552
+- Disable tuned correctly when clearing a performance profile rhbz#1330473
+- Use CockpitLang cookie and Accept-Language for localization
+- Cockpit terminal now supports shells like fish
+- Disable the network on/off switch for unknown or unmanaged interfaces
+  rhbz#1329954 rhbz#1329956
+- Show intelligent password score error messages rhbz#1330838
+- Show full string for system hardware info and operating system name rhbz#1331243
+- Ensure popup-info when creating an account remains on screen rhbz#1340749
+- Remove erroneous docker dependency rhbz#1349375
+
 * Tue May 31 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.108-1
 - Update to 0.108 release
 - Strict browser security policy for Cockpit is now enforced. This defines which code can be run in a Cockpit session and mitigates a number of browser based attacks.
