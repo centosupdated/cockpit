@@ -4,7 +4,7 @@
 #
 
 %define branding auto
-%define tag 0.114
+%define tag 118
 %define rev 2
 
 %if %{defined gitcommit}
@@ -44,8 +44,8 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
-Patch1:	        0001-tools-Update-spec-file-for-lack-of-cockpit-daemon.patch
-Patch2:	        0002-tools-Update-packaging-files-for-stable-0.114-releas.patch
+Patch1:	        0001-test-Ensure-cockpit-session-debug-is-off.patch
+Patch2:         0002-ws-Turn-session-debug-back-off.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -77,7 +77,9 @@ BuildRequires: krb5-server
 # For documentation
 BuildRequires: xmlto
 
-# Mandatory components of "cockpit"
+# This is the "cockpit" metapackage. It should only
+# Require, Suggest or Recommend other cockpit-xxx subpackages
+
 Requires: %{name}-bridge = %{version}-%{release}
 Requires: %{name}-ws = %{version}-%{release}
 Requires: %{name}-shell = %{version}-%{release}
@@ -149,12 +151,13 @@ The Cockpit Web Service listens on the network, and authenticates users.
 
 %prep
 %setup -q
+
 %patch1 -p1
 %patch2 -p1
 
 %build
 exec 2>&1
-%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t
+%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t %{?rhel:--without-storaged-iscsi-sessions}
 make -j4 %{?extra_flags} all
 
 %check
@@ -194,8 +197,8 @@ find %{buildroot}%{_datadir}/%{name}/tuned -type f >> shell.list
 echo '%dir %{_datadir}/%{name}/shell' >> shell.list
 find %{buildroot}%{_datadir}/%{name}/shell -type f >> shell.list
 
-echo '%dir %{_datadir}/%{name}/system' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/system -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/systemd' >> shell.list
+find %{buildroot}%{_datadir}/%{name}/systemd -type f >> shell.list
 
 echo '%dir %{_datadir}/%{name}/users' >> shell.list
 find %{buildroot}%{_datadir}/%{name}/users -type f >> shell.list
@@ -206,17 +209,17 @@ find %{buildroot}%{_datadir}/%{name}/sosreport -type f >> sosreport.list
 echo '%dir %{_datadir}/%{name}/subscriptions' > subscriptions.list
 find %{buildroot}%{_datadir}/%{name}/subscriptions -type f >> subscriptions.list
 
-echo '%dir %{_datadir}/%{name}/storage' > storaged.list
-find %{buildroot}%{_datadir}/%{name}/storage -type f >> storaged.list
+echo '%dir %{_datadir}/%{name}/storaged' > storaged.list
+find %{buildroot}%{_datadir}/%{name}/storaged -type f >> storaged.list
 
-echo '%dir %{_datadir}/%{name}/network' > networkmanager.list
-find %{buildroot}%{_datadir}/%{name}/network -type f >> networkmanager.list
+echo '%dir %{_datadir}/%{name}/networkmanager' > networkmanager.list
+find %{buildroot}%{_datadir}/%{name}/networkmanager -type f >> networkmanager.list
 
 echo '%dir %{_datadir}/%{name}/ostree' > ostree.list
 find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
 
-# on RHEL systems we don't have the required setroubleshoot-server packages
-%if 0%{?rhel}%{?centos}
+# on CentOS systems we don't have the required setroubleshoot-server packages
+%if 0%{?centos}
 rm -rf %{buildroot}%{_datadir}/%{name}/selinux
 %else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
@@ -246,15 +249,19 @@ touch kubernetes.list
 sed -i "s|%{buildroot}||" *.list
 
 # Build the package lists for debug package, and move debug files to installed locations
-find %{buildroot}/usr/src/debug%{_datadir}/%{name} -type f -o -type l > debug.list
-sed -i "s|%{buildroot}/usr/src/debug||" debug.list
+find %{buildroot}/usr/src/debug%{_datadir}/%{name} -type f -o -type l > debug.partial
+sed -i "s|%{buildroot}/usr/src/debug||" debug.partial
+sed -n 's/\.map\(\.gz\)\?$/\0/p' *.list >> debug.partial
+sed -i '/\.map\(\.gz\)\?$/d' *.list
 tar -C %{buildroot}/usr/src/debug -cf - . | tar -C %{buildroot} -xf -
 rm -rf %{buildroot}/usr/src/debug
 
-# On RHEL subscriptions, networkmanager, and sosreport are part of the shell package
+# On RHEL subscriptions, networkmanager, selinux, and sosreport are part of the shell package
 %if 0%{?rhel}
-cat subscriptions.list sosreport.list networkmanager.list >> shell.list
+cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.list
 %endif
+
+%find_lang %{name}
 
 # dwz has trouble with the go binaries
 # https://fedoraproject.org/wiki/PackagingDrafts/Go
@@ -270,7 +277,7 @@ cat subscriptions.list sosreport.list networkmanager.list >> shell.list
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
    %{find_debug_info} \
-   cat debug.list >> %{_builddir}/%{?buildsubdir}/debugfiles.list \
+   cat debug.partial >> %{_builddir}/%{?buildsubdir}/debugfiles.list \
 %{nil}
 
 %files
@@ -307,7 +314,7 @@ cat subscriptions.list sosreport.list networkmanager.list >> shell.list
 # be out of sync with reality.
 /usr/share/pcp/lib/pmlogger reload
 
-%files ws
+%files ws -f %{name}.lang
 %doc %{_mandir}/man5/cockpit.conf.5.gz
 %doc %{_mandir}/man8/cockpit-ws.8.gz
 %doc %{_mandir}/man8/remotectl.8.gz
@@ -344,7 +351,7 @@ test -f %{_bindir}/firewall-cmd && firewall-cmd --reload --quiet || true
 
 %package shell
 Summary: Cockpit Shell user interface package
-Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-bridge = %{version}-%{release}
 Requires: shadow-utils
 Requires: grep
 Requires: libpwquality
@@ -354,6 +361,10 @@ Provides: %{name}-subscriptions = %{version}-%{release}
 Requires: subscription-manager >= 1.13
 Provides: %{name}-networkmanager = %{version}-%{release}
 Requires: NetworkManager
+# Optional components (only when soft deps are supported)
+%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
+Recommends: NetworkManager-team
+%endif
 %endif
 Provides: %{name}-assets
 Obsoletes: %{name}-assets < 0.32
@@ -366,7 +377,7 @@ This package contains the Cockpit shell UI assets.
 
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
-Requires: %{name}-bridge >= %{stable_api}
+Requires: %{name}-bridge >= %{version}-%{release}
 Requires: %{name}-shell >= %{stable_api}
 Requires: storaged >= 2.1.1
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
@@ -435,6 +446,10 @@ Summary: Cockpit user interface for networking, using NetworkManager
 Requires: %{name}-bridge >= %{stable_api}
 Requires: %{name}-shell >= %{stable_api}
 Requires: NetworkManager
+# Optional components (only when soft deps are supported)
+%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
+Recommends: NetworkManager-team
+%endif
 BuildArch: noarch
 
 %description networkmanager
@@ -468,6 +483,7 @@ Summary: Cockpit user interface for Docker containers
 Requires: %{name}-bridge >= %{stable_api}
 Requires: %{name}-shell >= %{stable_api}
 Requires: docker >= 1.3.0
+Requires: python
 
 %description docker
 The Cockpit components for interacting with Docker and user interface.
@@ -516,6 +532,21 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
+* Tue Sep 20 2016 Dominik Perpeet <dperpeet@redhat.com> 118-2
+- Turn off Cockpit debug session
+
+* Wed Sep 07 2016 Dominik Perpeet <dperpeet@redhat.com> 118-1
+- Update to 118 release
+- SELinux audit failures can be diagnosed and solutions applied to the system
+- Configure storage for Docker containers and images
+- Volumes and environment variables can be configured for Docker containers
+- Support PAM conversations on the Login screen, enabling two factor authentication
+- Cockpit URLs can be proxied with a configured HTTP path prefix
+- Timer jobs in systemd can be created and configured
+- Display all managed NetworkManager devices
+- Add support for network teams
+- Prevent removal of last volume from volume group rhbz#1354421
+
 * Fri Jul 15 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.114-2
 - The API of cockpit-bridge and cockpit-shell is now stable, other components
   only depend on a version >= 0.114 now, not an exact match to their own version
