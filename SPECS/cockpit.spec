@@ -4,15 +4,15 @@
 #
 
 %define branding auto
-%define tag 118
-%define rev 2
+%define tag 122
+%define rev 3
 
 %if %{defined gitcommit}
 %define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC -g -DWITH_DEBUG'
-%define stable_api %{gitcommit}
+%define required_base %{gitcommit}
 %else
 # The first version with a stable APIs
-%define stable_api 0.114
+%define required_base 122
 %endif
 
 %if 0%{?centos}
@@ -44,8 +44,13 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
-Patch1:	        0001-test-Ensure-cockpit-session-debug-is-off.patch
-Patch2:         0002-ws-Turn-session-debug-back-off.patch
+Patch1:		0001-Bump-required-base-bridge-version-number-in-packages.patch
+Patch2:		0002-networkmanager-Fix-regression-re-activation-of-virtu.patch
+Patch3:		0003-networkmanager-Always-set-REORDER_HDR-flag-for-new-V.patch
+Patch4:		0004-networkmanager-Not-all-connections-have-a-interface-.patch
+Patch5:		0005-Fix-registry-console-Windows-IE-and-Edge-login.patch
+Patch6:		0006-kubernetes-Fix-reloading-of-projects-and-users.patch
+Patch7:		0007-kubernetes-Only-set-websocket-protocols-if-we-actual.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -63,6 +68,7 @@ BuildRequires: docbook-style-xsl
 BuildRequires: keyutils-libs-devel
 BuildRequires: glib-networking
 BuildRequires: sed
+BuildRequires: git
 
 BuildRequires: glib2-devel >= 2.37.4
 BuildRequires: systemd-devel
@@ -88,7 +94,7 @@ Requires: %{name}-shell = %{version}-%{release}
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
 Recommends: %{name}-networkmanager = %{version}-%{release}
 Recommends: %{name}-storaged = %{version}-%{release}
-%ifarch x86_64 armv7hl
+%ifarch x86_64 %{arm} aarch64 ppc64 ppc64le
 Recommends: %{name}-docker = %{version}-%{release}
 %endif
 Suggests: %{name}-pcp = %{version}-%{release}
@@ -152,8 +158,16 @@ The Cockpit Web Service listens on the network, and authenticates users.
 %prep
 %setup -q
 
-%patch1 -p1
-%patch2 -p1
+# Apply patches using git
+git init
+git config user.email "unused@example.com" && git config user.name "Unused"
+git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
+git add -f . && git commit -a -q -m "Base"
+echo "" | git am --whitespace=nowarn %{patches}
+rm -rf .git
+
+# HACK: Upstream fix needed for updating Makefile-*.dep any time its rebuilt
+touch -c Makefile-*.deps
 
 %build
 exec 2>&1
@@ -166,7 +180,7 @@ make -j4 check
 
 %install
 make install DESTDIR=%{buildroot}
-%if %{defined gitcommit}
+%if %{defined gitcommit} || 0%{?rhel}
 make install-test-assets DESTDIR=%{buildroot}
 %else
 rm -rf %{buildroot}/%{_datadir}/%{name}/playground
@@ -218,6 +232,9 @@ find %{buildroot}%{_datadir}/%{name}/networkmanager -type f >> networkmanager.li
 echo '%dir %{_datadir}/%{name}/ostree' > ostree.list
 find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
 
+echo '%dir %{_datadir}/%{name}/machines' > machines.list
+find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
+
 # on CentOS systems we don't have the required setroubleshoot-server packages
 %if 0%{?centos}
 rm -rf %{buildroot}%{_datadir}/%{name}/selinux
@@ -226,7 +243,7 @@ echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
 %endif
 
-%ifarch x86_64 armv7hl
+%ifarch x86_64 %{arm} aarch64 ppc64 ppc64le
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
 find %{buildroot}%{_datadir}/%{name}/docker -type f >> docker.list
 %else
@@ -328,6 +345,7 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
 %{_libdir}/security/pam_ssh_add.so
 %{_libexecdir}/cockpit-ws
 %{_libexecdir}/cockpit-stub
+%{_libexecdir}/cockpit-ssh
 %attr(4750, root, cockpit-ws) %{_libexecdir}/cockpit-session
 %attr(775, -, wheel) %{_localstatedir}/lib/%{name}
 %{_datadir}/%{name}/static
@@ -341,7 +359,9 @@ getent passwd cockpit-ws >/dev/null || useradd -r -g cockpit-ws -d / -s /sbin/no
 %systemd_post cockpit.socket
 # firewalld only partially picks up changes to its services files without this
 test -f %{_bindir}/firewall-cmd && firewall-cmd --reload --quiet || true
-
+# HACK: Until policy changes make it downstream
+# https://bugzilla.redhat.com/show_bug.cgi?id=1381331
+test -f %{_bindir}/chcon && chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh
 %preun ws
 %systemd_preun cockpit.socket
 
@@ -378,7 +398,7 @@ This package contains the Cockpit shell UI assets.
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
 Requires: %{name}-bridge >= %{version}-%{release}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-shell >= %{required_base}
 Requires: storaged >= 2.1.1
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
 Recommends: storaged-lvm2 >= 2.1.1
@@ -398,8 +418,8 @@ The Cockpit component for managing storage.  This package uses Storaged.
 
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 %if 0%{?fedora} > 0 && 0%{?fedora} < 24
 Requires: rpm-ostree >= 2015.10-1
 %else
@@ -411,14 +431,26 @@ The Cockpit components for managing software updates for ostree based systems.
 
 %files ostree -f ostree.list
 
+%package machines
+Summary: Cockpit user interface for virtual machines
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
+Requires: libvirt
+Requires: libvirt-client
+
+%description machines
+The Cockpit components for managing virtual machines.
+
+%files machines -f machines.list
+
 # Conditionally built packages below
 
 %if 0%{?rhel} == 0
 
 %package sosreport
 Summary: Cockpit user interface for diagnostic reports
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 Requires: sos
 BuildArch: noarch
 
@@ -430,8 +462,8 @@ sosreport tool.
 
 %package subscriptions
 Summary: Cockpit subscription user interface package
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 Requires: subscription-manager >= 1.13
 BuildArch: noarch
 
@@ -443,8 +475,8 @@ subscription management.
 
 %package networkmanager
 Summary: Cockpit user interface for networking, using NetworkManager
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 Requires: NetworkManager
 # Optional components (only when soft deps are supported)
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
@@ -463,8 +495,8 @@ The Cockpit component for managing networking.  This package uses NetworkManager
 
 %package selinux
 Summary: Cockpit SELinux package
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 Requires: setroubleshoot-server >= 3.3.3
 BuildArch: noarch
 
@@ -476,12 +508,12 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 
 %endif
 
-%ifarch x86_64 armv7hl
+%ifarch x86_64 %{arm} aarch64 ppc64 ppc64le
 
 %package docker
 Summary: Cockpit user interface for Docker containers
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 Requires: docker >= 1.3.0
 Requires: python
 
@@ -498,8 +530,8 @@ This package is not yet complete.
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
 Requires: /usr/bin/kubectl
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 BuildRequires: golang-bin
 BuildRequires: golang-src
 
@@ -513,12 +545,13 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 
 %endif
 
-%if %{defined gitcommit}
+# we only build test assets on rhel or if we're building from a specific commit
+%if %{defined gitcommit} || 0%{?rhel}
 
 %package test-assets
 Summary: Additional stuff for testing Cockpit
-Requires: %{name}-bridge >= %{stable_api}
-Requires: %{name}-shell >= %{stable_api}
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
 Requires: openssh-clients
 
 %description test-assets
@@ -532,6 +565,27 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
+* Mon Nov 14 2016 Dominik Perpeet <dperpeet@redhat.com> 122-3
+- Fix regression when activating virtual network interfaces rhbz#1394667
+- Support network connections that don't have an interface name rhbz#1394668
+- Fix registry console Windows IE and Edge login rhbz#1378810 rhbz#1393740
+- Fix reloading of projects and users in kubernetes rhbz#1393785
+- Only set websocket protocols if they are available rhbz#1394675
+
+* Tue Nov 08 2016 Dominik Perpeet <dperpeet@redhat.com> 122-2
+- Fix default flags for new VLAN devices rhbz#1390605
+
+* Tue Nov 01 2016 Dominik Perpeet <dperpeet@redhat.com> 122-1
+- Update to 122 release
+- Cockpit can rollback network configuration that would otherwise disconnect an admin from the system
+- Unmanaged network devices are now shown
+- The list of Docker containers can be filtered and expanded inline
+- Cockpit can be a "bastion host" by using the login page to connect to an alternate system via SSH
+- Only connect to an alternate system if it has a known SSH host key
+- When connecting to other systems, each SSH connection is run in a separate process
+- Fixes bugs that prevent the "Logs" page from working in Firefox 49
+- A network proxy can be used when registering with RHEL subscriptions rhbz#1338681
+
 * Tue Sep 20 2016 Dominik Perpeet <dperpeet@redhat.com> 118-2
 - Turn off Cockpit debug session
 
