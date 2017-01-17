@@ -1,23 +1,17 @@
 # Globals that may be defined elsewhere
-#  * gitcommit xxxx
-#  * tag 0.91
+#  * Version 122
+#  * wip 1
 #
 
 %define branding auto
-%define tag 122
-%define rev 3
+%define rev 1
 
-%if %{defined gitcommit}
-%define extra_flags CFLAGS='-O2 -Wall -Werror -fPIC -g -DWITH_DEBUG'
-%define required_base %{gitcommit}
-%else
-# The first version with a stable APIs
+# earliest base that the subpackages work on
 %define required_base 122
-%endif
 
-#%if 0%{?centos}
-#%define rhel 0
-#%endif
+%if 0%{?centos}
+%define rhel 0
+%endif
 
 %define _hardened_build 1
 
@@ -27,30 +21,19 @@
 %endif
 
 Name:           cockpit
-%if %{defined gitcommit}
-Version:        %{gitcommit}
-%else
-Version:        %{tag}
-%endif
-Release:        %{rev}%{?dist}
 Summary:        A user interface for Linux servers
 
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-%if %{defined gitcommit}
+Version:        126
+%if %{defined wip}
+Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
 %else
+Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
-
-Patch1:		0001-Bump-required-base-bridge-version-number-in-packages.patch
-Patch2:		0002-networkmanager-Fix-regression-re-activation-of-virtu.patch
-Patch3:		0003-networkmanager-Always-set-REORDER_HDR-flag-for-new-V.patch
-Patch4:		0004-networkmanager-Not-all-connections-have-a-interface-.patch
-Patch5:		0005-Fix-registry-console-Windows-IE-and-Edge-login.patch
-Patch6:		0006-kubernetes-Fix-reloading-of-projects-and-users.patch
-Patch7:		0007-kubernetes-Only-set-websocket-protocols-if-we-actual.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -74,11 +57,8 @@ BuildRequires: glib2-devel >= 2.37.4
 BuildRequires: systemd-devel
 BuildRequires: polkit
 BuildRequires: pcp-libs-devel
-BuildRequires: gdb
-
-%if %{defined gitcommit}
 BuildRequires: krb5-server
-%endif
+BuildRequires: gdb
 
 # For documentation
 BuildRequires: xmlto
@@ -94,7 +74,7 @@ Requires: %{name}-shell = %{version}-%{release}
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
 Recommends: %{name}-networkmanager = %{version}-%{release}
 Recommends: %{name}-storaged = %{version}-%{release}
-%ifarch x86_64 %{arm} aarch64 ppc64 ppc64le
+%ifarch x86_64 %{arm} aarch64 ppc64le
 Recommends: %{name}-docker = %{version}-%{release}
 %endif
 Suggests: %{name}-pcp = %{version}-%{release}
@@ -180,7 +160,7 @@ make -j4 check
 
 %install
 make install DESTDIR=%{buildroot}
-%if %{defined gitcommit} || 0%{?rhel}
+%if %{defined wip} || 0%{?rhel}
 make install-test-assets DESTDIR=%{buildroot}
 %else
 rm -rf %{buildroot}/%{_datadir}/%{name}/playground
@@ -243,7 +223,7 @@ echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
 %endif
 
-%ifarch x86_64 %{arm} aarch64 ppc64 ppc64le
+%ifarch x86_64 %{arm} aarch64 ppc64le
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
 find %{buildroot}%{_datadir}/%{name}/docker -type f >> docker.list
 %else
@@ -251,8 +231,8 @@ rm -rf %{buildroot}/%{_datadir}/%{name}/docker
 touch docker.list
 %endif
 
-%ifarch x86_64
-%if %{defined gitcommit}
+%ifarch x86_64 ppc64le
+%if %{defined wip}
 %else
 rm %{buildroot}/%{_datadir}/%{name}/kubernetes/override.json
 %endif
@@ -284,12 +264,7 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
 # https://fedoraproject.org/wiki/PackagingDrafts/Go
 %global _dwz_low_mem_die_limit 0
 
-# Only strip out debug info in non wip builds
-%if %{defined gitcommit}
-%define find_debug_info %{nil}
-%else
 %define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} "%{_builddir}/%{?buildsubdir}"
-%endif
 
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
@@ -308,6 +283,7 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
 %doc %{_mandir}/man1/cockpit.1.gz
 
 %files bridge -f base.list
+%{_datadir}/%{name}/base1/bundle.min.js.gz
 %doc %{_mandir}/man1/cockpit-bridge.1.gz
 %{_bindir}/cockpit-bridge
 %attr(4755, -, -) %{_libexecdir}/cockpit-polkit
@@ -324,12 +300,10 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
 %{_localstatedir}/lib/pcp/config/pmlogconf/tools/cockpit
 
 %post pcp
-# HACK - https://bugzilla.redhat.com/show_bug.cgi?id=1185749
-( cd %{_localstatedir}/lib/pcp/pmns && ./Rebuild -du )
 # HACK - https://bugzilla.redhat.com/show_bug.cgi?id=1185764
 # We can't use "systemctl reload-or-try-restart" since systemctl might
 # be out of sync with reality.
-/usr/share/pcp/lib/pmlogger reload
+/usr/share/pcp/lib/pmlogger condrestart
 
 %files ws -f %{name}.lang
 %doc %{_mandir}/man5/cockpit.conf.5.gz
@@ -397,7 +371,11 @@ This package contains the Cockpit shell UI assets.
 
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
+# Lock bridge dependency due to --with-storaged-iscsi-sessions
+# which uses new less stable /manifests.js request path.
+%if 0%{?rhel}
 Requires: %{name}-bridge >= %{version}-%{release}
+%endif
 Requires: %{name}-shell >= %{required_base}
 Requires: storaged >= 2.1.1
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
@@ -418,8 +396,9 @@ The Cockpit component for managing storage.  This package uses Storaged.
 
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
-Requires: %{name}-bridge >= %{required_base}
-Requires: %{name}-shell >= %{required_base}
+# Requires: Uses new translations functionality
+Requires: %{name}-bridge > 124
+Requires: %{name}-shell > 124
 %if 0%{?fedora} > 0 && 0%{?fedora} < 24
 Requires: rpm-ostree >= 2015.10-1
 %else
@@ -508,7 +487,7 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 
 %endif
 
-%ifarch x86_64 %{arm} aarch64 ppc64 ppc64le
+%ifarch x86_64 %{arm} aarch64 ppc64le
 
 %package docker
 Summary: Cockpit user interface for Docker containers
@@ -525,13 +504,14 @@ This package is not yet complete.
 
 %endif
 
-%ifarch x86_64
+%ifarch x86_64 ppc64le
 
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
 Requires: /usr/bin/kubectl
-Requires: %{name}-bridge >= %{required_base}
-Requires: %{name}-shell >= %{required_base}
+# Requires: Needs newer localization support
+Requires: %{name}-bridge > 124
+Requires: %{name}-shell > 124
 BuildRequires: golang-bin
 BuildRequires: golang-src
 
@@ -546,7 +526,7 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 # we only build test assets on rhel or if we're building from a specific commit
-%if %{defined gitcommit} || 0%{?rhel}
+%if %{defined wip} || 0%{?rhel}
 
 %package test-assets
 Summary: Additional stuff for testing Cockpit
@@ -565,8 +545,28 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
-* Wed Dec 14 2016 Johnny Hughes <johnny@centos.org> 122-3
-- CentOS Mods
+* Thu Dec 15 2016 Dominik Perpeet <dperpeet@redhat.com> 126-1
+- Update to 126 release
+- Show security scan information about containers
+- During login users can choose whether password is cached and reused
+- Allow renaming of active devices in networking interface
+- More clearly indicate when checking network connectivity
+- Allow more time for rollback when making network changes rhbz#1395108
+- The remotectl command can now combine certificate and key files
+- Domain join operations can now be properly cancelled
+- Make Kerberos authentication work even if gss-proxy is in use
+- When proxied, support X-Forwarded-Proto
+- Ignore block devices with a zero size in the storage interface
+
+* Tue Dec 13 2016 Dominik Perpeet <dperpeet@redhat.com> 125-1
+- Update to 125 release
+- Display OSTree signatures on Atomic Host
+- Expand logical volumes and partitions inline on their devices
+- No longer offer to format read-only block devices
+- Use stored passphrases for LUKS devices properly
+- System shutdown can be scheduled by date
+- Properly terminate user sessions on the Accounts page
+- Fix regression on login screen in older Internet Explorer browsers
 
 * Mon Nov 14 2016 Dominik Perpeet <dperpeet@redhat.com> 122-3
 - Fix regression when activating virtual network interfaces rhbz#1394667
