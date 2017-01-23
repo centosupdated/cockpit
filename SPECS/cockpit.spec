@@ -9,9 +9,9 @@
 # earliest base that the subpackages work on
 %define required_base 122
 
-%if 0%{?centos}
-%define rhel 0
-%endif
+#%if 0%{?centos}
+#%define rhel 0
+#%endif
 
 %define _hardened_build 1
 
@@ -545,6 +545,9 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
+* Mon Jan 23 2017 Johnny Hughes <johnny@centos.org> 126-1
+- CentOS Mods
+ 
 * Thu Dec 15 2016 Dominik Perpeet <dperpeet@redhat.com> 126-1
 - Update to 126 release
 - Show security scan information about containers
