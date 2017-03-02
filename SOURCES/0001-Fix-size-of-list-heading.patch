@@ -1,0 +1,1203 @@
+From 01141bce953f5182a34d30d40bea6ed6a14b52a9 Mon Sep 17 00:00:00 2001
+From: Dominik Perpeet <dperpeet@redhat.com>
+Date: Mon, 13 Feb 2017 13:37:30 +0100
+Subject: [PATCH 1/3] Fix size of list heading
+
+Patternfly is built on top of bootstrap, so we probably want to override
+some variables from there, not the other way around.
+
+Bug https://bugzilla.redhat.com/show_bug.cgi?id=1422184
+
+Upstream commit:
+eaf7a71b4301570ea696ccf538fdafe89cc2a7da
+    less: Import bootstrap variables first and override with patternfly
+---
+ dist/dashboard/dashboard.css                       | Bin 8755 -> 8755 bytes
+ dist/dashboard/dashboard.css.map                   | Bin 11503 -> 11503 bytes
+ dist/dashboard/dashboard.min.js.map                | Bin 905783 -> 905783 bytes
+ dist/docker/console.min.js.map                     | Bin 477072 -> 477072 bytes
+ dist/docker/docker.css                             | Bin 51192 -> 51192 bytes
+ dist/docker/docker.css.map                         | Bin 11721 -> 11721 bytes
+ dist/docker/docker.min.js.map                      | Bin 2815178 -> 2815178 bytes
+ dist/docker/test-docker.min.js.map                 | Bin 880831 -> 880831 bytes
+ dist/guide/index.html                              | Bin 977 -> 1005 bytes
+ dist/guide/links.html                              | Bin 379 -> 407 bytes
+ dist/kdump/kdump.min.js.map                        | Bin 394008 -> 394008 bytes
+ dist/kdump/test-config-client.min.js.map           | Bin 260515 -> 260515 bytes
+ dist/kubernetes/kubernetes.css                     | Bin 60757 -> 60757 bytes
+ dist/kubernetes/kubernetes.css.map                 | Bin 133836 -> 133836 bytes
+ dist/kubernetes/kubernetes.min.js.map              | Bin 7284374 -> 7284374 bytes
+ dist/kubernetes/registry.css                       | Bin 52474 -> 52474 bytes
+ dist/kubernetes/registry.css.map                   | Bin 107153 -> 107153 bytes
+ dist/kubernetes/registry.min.js.map                | Bin 5126358 -> 5126358 bytes
+ dist/kubernetes/scripts/test-connection.min.js.map | Bin 3241918 -> 3241918 bytes
+ dist/kubernetes/scripts/test-images.min.js.map     | Bin 4467468 -> 4467468 bytes
+ .../kubernetes/scripts/test-kube-client.min.js.map | Bin 4136437 -> 4136437 bytes
+ dist/kubernetes/scripts/test-nodes.min.js.map      | Bin 5463830 -> 5463830 bytes
+ dist/kubernetes/scripts/test-projects.min.js.map   | Bin 3421742 -> 3421742 bytes
+ dist/kubernetes/scripts/test-tags.min.js.map       | Bin 2487999 -> 2487999 bytes
+ dist/kubernetes/scripts/test-utils.min.js.map      | Bin 2490944 -> 2490944 bytes
+ dist/kubernetes/scripts/test-volumes.min.js.map    | Bin 4496827 -> 4496827 bytes
+ dist/machines/machines.css                         | Bin 26870 -> 26870 bytes
+ dist/machines/machines.css.map                     | Bin 47868 -> 47868 bytes
+ dist/machines/machines.min.js.map                  | Bin 2400255 -> 2400255 bytes
+ dist/networkmanager/network.min.js.map             | Bin 1045653 -> 1045653 bytes
+ dist/networkmanager/test-utils.min.js.map          | Bin 270881 -> 270881 bytes
+ dist/ostree/ostree.css                             | Bin 18327 -> 18327 bytes
+ dist/ostree/ostree.css.map                         | Bin 43757 -> 43757 bytes
+ dist/ostree/ostree.min.js.map                      | Bin 4362494 -> 4362494 bytes
+ dist/ostree/test-utils.min.js.map                  | Bin 2485860 -> 2485860 bytes
+ dist/playground/jquery-patterns.css                | Bin 16814 -> 16814 bytes
+ dist/playground/jquery-patterns.css.map            | Bin 11734 -> 11734 bytes
+ dist/playground/jquery-patterns.min.js.map         | Bin 57028 -> 57028 bytes
+ dist/playground/metrics.min.js.map                 | Bin 6969 -> 6969 bytes
+ dist/playground/plot.min.js.map                    | Bin 483471 -> 483471 bytes
+ dist/playground/react-patterns.css                 | Bin 15731 -> 15731 bytes
+ dist/playground/react-patterns.css.map             | Bin 11738 -> 11738 bytes
+ dist/playground/react-patterns.min.js.map          | Bin 338127 -> 338127 bytes
+ dist/playground/service.min.js.map                 | Bin 34889 -> 34889 bytes
+ dist/playground/speed.min.js.map                   | Bin 15729 -> 15729 bytes
+ dist/playground/test.min.js.map                    | Bin 15321 -> 15321 bytes
+ dist/playground/translate.min.js.map               | Bin 2361146 -> 2361146 bytes
+ dist/selinux/selinux.css                           | Bin 15343 -> 15343 bytes
+ dist/selinux/selinux.css.map                       | Bin 11499 -> 11499 bytes
+ dist/selinux/selinux.min.js.map                    | Bin 1335679 -> 1335679 bytes
+ dist/shell/index-no-machines.min.js.map            | Bin 144489 -> 144489 bytes
+ dist/shell/index-stub.css                          | Bin 8756 -> 8756 bytes
+ dist/shell/index-stub.css.map                      | Bin 11505 -> 11505 bytes
+ dist/shell/index-stub.min.js.map                   | Bin 496629 -> 496629 bytes
+ dist/shell/index.css                               | Bin 28463 -> 28463 bytes
+ dist/shell/index.css.map                           | Bin 11495 -> 11495 bytes
+ dist/shell/index.min.js.map                        | Bin 494469 -> 494469 bytes
+ dist/sosreport/sosreport.min.js.map                | Bin 21422 -> 21422 bytes
+ dist/storaged/storage.css                          | Bin 28735 -> 28735 bytes
+ dist/storaged/storage.css.map                      | Bin 11500 -> 11500 bytes
+ dist/storaged/storage.min.js.map                   | Bin 1405943 -> 1405943 bytes
+ dist/storaged/test-util.min.js.map                 | Bin 363844 -> 363844 bytes
+ dist/subscriptions/subscriptions.css               | Bin 17248 -> 17248 bytes
+ dist/subscriptions/subscriptions.css.map           | Bin 11735 -> 11735 bytes
+ dist/subscriptions/subscriptions.min.js.map        | Bin 359529 -> 359529 bytes
+ dist/systemd/logs.min.js.map                       | Bin 137602 -> 137602 bytes
+ dist/systemd/services.min.js.map                   | Bin 1446910 -> 1446910 bytes
+ dist/systemd/system.min.js.map                     | Bin 953859 -> 953859 bytes
+ dist/systemd/terminal.min.js.map                   | Bin 613676 -> 613676 bytes
+ dist/tuned/performance.min.js.map                  | Bin 283823 -> 283823 bytes
+ dist/users/users.min.js.map                        | Bin 391146 -> 391146 bytes
+ pkg/lib/variables.less                             |   2 +-
+ dist/users/Makefile.deps                           | Bin 2144 -> 2144 bytes
+ dist/dashboard/Makefile.deps                       | Bin 3379 -> 3379 bytes
+ dist/docker/Makefile.deps                          | Bin 5351 -> 5351 bytes
+ dist/kdump/Makefile.deps                           | Bin 3746 -> 3746 bytes
+ dist/kubernetes/Makefile.deps                      | Bin 24813 -> 24813 bytes
+ dist/machines/Makefile.deps                        | Bin 3185 -> 3185 bytes
+ dist/networkmanager/Makefile.deps                  | Bin 4125 -> 4125 bytes
+ dist/ostree/Makefile.deps                          | Bin 3297 -> 3297 bytes
+ dist/playground/Makefile.deps                      | Bin 8852 -> 8852 bytes
+ dist/realmd/Makefile.deps                          | Bin 1384 -> 1384 bytes
+ dist/selinux/Makefile.deps                         | Bin 2627 -> 2627 bytes
+ dist/shell/Makefile.deps                           | Bin 5440 -> 5440 bytes
+ dist/sosreport/Makefile.deps                       | Bin 2321 -> 2321 bytes
+ dist/storaged/Makefile.deps                        | Bin 5859 -> 5859 bytes
+ dist/subscriptions/Makefile.deps                   | Bin 3081 -> 3081 bytes
+ dist/systemd/Makefile.deps                         | Bin 4808 -> 4808 bytes
+ dist/tuned/Makefile.deps                           | Bin 1840 -> 1840 bytes
+ 89 files changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/dist/dashboard/dashboard.css b/dist/dashboard/dashboard.css
+index d60170453fa8c2d2e24b40b6a523ed7a85304674..4ee7bd795a07e7666b6f2aaa837df41a8ff509bc 100644
+GIT binary patch
+delta 114
+zcmdn&ve{+A3??I^jkB5=+0qO_aI-R#1dKh|ky#EZJUNv)9L7xG5}SO3Sp%6H$HKW;
+pmE|}yTS{u0aa!8uPweSzlP3tXPLAVKVKXqWut-kb+`+e67yz<5A}as@
+
+delta 108
+zcmdn&ve{+A3?^fPjkB5=*;2t^voezeBP*CW*^pfxDmpopIUL4J;1ZjBgINQa8^^-A
+lS(W8D^JIQmuFc=rli3(eCP(pUuo)YhCnlM1?%-Q33;>s&B18ZH
+
+diff --git a/dist/dashboard/dashboard.css.map b/dist/dashboard/dashboard.css.map
+index dc39f2e95277937ffec325cd24923dc5a4c447eb..0d30947803d606311b3d28b7abeed7b1adf477fa 100644
+GIT binary patch
+delta 115
+zcmaDK`95;PQcfl#qs_}Xr!%sp8G_*CMrG;E@!VXD>=3^7<cmCVFu5r_(J*EsugqjY
+tUR4BFadRy1TV}SD)HLI?w9Ns6E7%x~C;t@JVlyzXut-kbtSNC!1OQyrBi;Z2
+
+delta 110
+zcmaDK`95;PQcfmggU!o1r!%spg2CiQW$DfF++2+85We-~i#&2LxhXu+tPoWVyt0!8
+qc~#*&rOmOtZ<!}&s`G3P6I{f`XfpYyxE7nSv3X*W`DRUtV<G@!*(C`8
+
+diff --git a/dist/dashboard/dashboard.min.js.map b/dist/dashboard/dashboard.min.js.map
+index 0150af9834842b5b945a4a204f5d796ab88f4f4a..47cd7da268b917737f250538b80ee7b9198f83ed 100644
+GIT binary patch
+delta 136
+zcmdnK#C-b_^9k|7h8D>wMuwI~sVU|bmdOUjW=3g~`I$v0-)G^Pp4ZR8-Z-Om24m|C
+zrq&tEtut6!XRx-;U~8ShzI6u2A{T6$ryp3u8?-$^lV=Ol^keIJ<)$yb$D!Un!-E5e
+TIf0l9h`E87XZs8f-uayXkRdQT
+
+delta 136
+zcmdnK#C-b_^9k|7NohujNy%o(#)hWJX^ClOspg53`I$v0-)G^Pp4ZR8-Z-Om24m|C
+zrq&tEtut6!XRx-;U~8ShzI6u2A{T6$ryp3u8?-$^lV=Ol^keIJ<)$yb$D!Un!-E5e
+TIf0l9h`E87XZs8f-uayXOinUi
+
+diff --git a/dist/docker/console.min.js.map b/dist/docker/console.min.js.map
+index 9a3f474b041b6fa5099677bd795a4eee356e8121..8796c07da7f03e6caf7e3816bc37a69ee0f2c778 100644
+GIT binary patch
+delta 80
+zcmbQxFFOH<B1H_7Owtlf&5g{`k}VRAlG74XOpO|ITXPv(bD3ImnYZS$2q$Az)IKGd
+O1&CR<Pf2F`^B4dlG#g$3
+
+delta 80
+zcmbQxFFOH<B1KZnk}Olx%#sZak}MM~%*;{@ElnD8TXPv(bD3ImnYZS$2q$Az)IKGd
+O1&CR<Pf2F`^B4dUV;aB!
+
+diff --git a/dist/docker/docker.css b/dist/docker/docker.css
+index 6d9420a58a52d8b8d10dbdc60a8ebb2c8d29f673..16e21b5d79dc826a15eaa087ef6d3f052b749125 100644
+GIT binary patch
+delta 118
+zcmey-&-|mGc>|vSlabM80fA;l_B2Bfw4Us*A~ku7;9m|XpKEg5JQ+3!XYy^Ka2T^u
+xOKNhEunK}Jzj?Osab~uZ)HLI?w9Ogf>1>R~lP}0>uo)OwSR|)z{wMouB>={mCd&W-
+
+delta 115
+zcmey-&-|mGc>|vSld-{O0fA;l_Ea#ip6st8HF=BRUk)grYjWH?88!%K@@=7T7_(7J
+tYI2aU3W6)YdA9Iz=E?IFI5uaAr?N4cOuiti!Dei1o|t65`Je2sl>i{RDD40M
+
+diff --git a/dist/docker/docker.css.map b/dist/docker/docker.css.map
+index 800ebf89d51e74cdf254c90762bf09a4f444b097..da54e9c9e70a6de10da8647d84cd8dc336d03cf5 100644
+GIT binary patch
+delta 116
+zcmX>ZeKLAOJr|Ra(dI_3>5S}Yh9GD?IZ#$+vo#L~LSQwo92-P(avpCqjA_6nKKU81
+r77}-}F5h=%wv^N~<FvHRT0$$>7>y@ime67|FtD&lPTkBbc}xTV1{NZ7
+
+delta 109
+zcmX>ZeKLAOJr|R)!RAJ;>5S~DU|>BtP*!HMH4g_PGmt;IUQ-oJ=kZ3fK@?0j;1Zww
+qj8_YZyIGg-J2P9FDF|-X5?aB=XfpY-gch5zv3X*W`DSLxV<G^pFCu9G
+
+diff --git a/dist/docker/docker.min.js.map b/dist/docker/docker.min.js.map
+index cc6cb9b5cb788b5403dd2c5e8844c54f95aa6c55..8e8443c9fbdbf4230f8fcdd06055ae5613e84674 100644
+GIT binary patch
+delta 215
+zcmZwAskT7@00q!xp66@0c;>me#^w_&O}%)xpDYPyshUoddHGd;qWJ{p1B9LT^L2AQ
+z<+L`3o3Ue0X4cf%&TVV!*t?0f_?=m!0|*!4COm|f@DY9@Km>^p5hfx;l!y^=B0(gH
+z6p<z}gh6D99FZpqcbJch@hv*P{~N|}c{QadB`M2~RHQ03sY^qe(vr4xq$@q?|1GbB
+G{ptg2hff9o
+
+delta 215
+zcmZwAyK(_x00rP#LR=zoS(kN7;u<Pu%+FRH!RWMh+5Xh26lb*Q^ptAUT5qEB2ssa+
+z`0DR=KUz2WTR1D@x$D6A!-3~6C&sLX?r7?J<6r~AB0@x%cp)N0lz1g#M4U(vN#c!2
+z5%0tYktQ-kmdFt{ktYg7ktm(uocH##X!p1_?CtE}NLeaUm73J$Q@-R|8q$=Ow520m
+N`H|jbcIf}k{{dnpPRRfO
+
+diff --git a/dist/docker/test-docker.min.js.map b/dist/docker/test-docker.min.js.map
+index efdf9f4a99e9e46084820c4b54c3bc0e6c220ae9..9e84da79020262e2f5a475af675cd7bf46632d60 100644
+GIT binary patch
+delta 121
+zcmdo0&~*Pp(+RPXhDj!AiKga8W@*V5iAKq3i7BQ=_NnGZ#uMMmPOmZL;A>pix{$GT
+zAyex@=GKKQtqWOO7qYc3WZ$}wLrhW_i|*+Uzi<b)%Sv$oF((jn0Wmia^K6%u;$0L5
+E08y1F9RL6T
+
+delta 117
+zcmdo0&~*Pp(+RPXDP~EQscB}(h6YKNi56yNDTbCN_Q^@+X%pYePOmZL;A>pix{$GT
+zAyex@=GKKQtqWOO7qYc3WZ$}wLrhWxo9_10k{m$H3B+7L%nigm+fPgKehC8r#E>be
+
+diff --git a/dist/guide/index.html b/dist/guide/index.html
+index 366a0ee12bdc23098ff28a1678ade3640650526a..6d3b8937bdc7362a53e4e7f00a4fb47d97c6d726 100644
+GIT binary patch
+delta 153
+zcmcb}{+4}%FB7k>p}vxxp|PQ^p^bjxWLqXpPN;~1?&KgQT`maE$WqsEat@OYjB5ep
+zwj#LZK<+#Q*9^$rj^LUCxfhsp)SyP0fUUCQve8e;ECW$V`6-nkI-?{v$BqjCd&48F
+
+delta 226
+zcmaFMevy5HFVo~KCdtVQfcP2^^Ds+Jb^_uGAYR8TS+B2TXJ}+%qn~KUWs|6oQIwiy
+ztE8uIXk-kQFvgTH0!tWSN*IDA3^64Pz!C-+5{8!gN>+A;hL)Hz79cH#7U&WNdWMGP
+MKq)Xi`69Cn02H`5ivR!s
+
+diff --git a/dist/guide/links.html b/dist/guide/links.html
+index f1b77363dd99c5ca4ac8ffb558178519ca2921c5..81643c076ca34b2d2a821238b0b40159ebf3b641 100644
+GIT binary patch
+literal 407
+zcmZw8ISzmz5J1u1Qy6+>QMLrQ3x&qo`xg$wG-jsy#mg^!ectP?YS;F#o7Jjei|%bH
+zKb*wD&;=C`FT=p)d5sD<E|)nZx}XB$l{iGYpaS9*IRv_(0^$`oc)Fkh;^jG<bU_h6
+DG&^4k
+
+literal 379
+zcmZY4I}U&#5QO30Qy2~a?D9^KyHIGXy?>!hWirif@ip`Jx!=!u9mYBd;>`GNcXMq0
+z4<6tNv@OuaPyv;p0186}WQGJt3=t3+0w6FbKp9Z3T&^frE*F#wmkY{;%Doj??f4k*
+E0z|x7&;S4c
+
+diff --git a/dist/kdump/kdump.min.js.map b/dist/kdump/kdump.min.js.map
+index 96754126f567999feb3652569af74e747435fca9..8a20defb114c7cc8cfdab52ff0e4c7105bb7c1a3 100644
+GIT binary patch
+delta 81
+zcmbQyCNZN;VnUdRkwuE7g+ZEGQevV-QgW(=p>eX&<U%It#@5zW#@1G*t*y+rc3@T2
+RUc8eTh*`E5?_^!-2>@Sv98UlM
+
+delta 81
+zcmbQyCNZN;VnUcmqLGEMc}k+GL7I80VWN4GVUkJG<U%It#@5zW#@1G*t*y+rc3@T2
+RUc8eTh*`E5?_^!-2>@A{95ny{
+
+diff --git a/dist/kdump/test-config-client.min.js.map b/dist/kdump/test-config-client.min.js.map
+index a20abda0ec6c0431fce4cee83173f7c636e9413a..21240711dc2a6907cdcae365df28d666dcc15729 100644
+GIT binary patch
+delta 80
+zcmZ4dnSb$T{t3yFMiwcS76xf%Nr{OTNy(`ehQ`T8_C~43=8ZM2HH=$pm@@N4u&J5;
+Sa1FC)J6{3QcD@4Usht2?JsQ#g
+
+delta 80
+zcmZ4dnSb$T{t3yFiAEO2<|&D$25IK0hKc4$hDjz#_7;{#7L7HnHH=$pm@@N4u&J5;
+Sa1FC)J6{3QcD@4Usht2#8XA%S
+
+diff --git a/dist/kubernetes/kubernetes.css b/dist/kubernetes/kubernetes.css
+index 85dff7057cfcc110554708dd090cffbfe2aa0607..b141509f750b964fc8cff4a7f6521a63ccd11ccf 100644
+GIT binary patch
+delta 213
+zcmcb5i}~s;<_(P5lLdCLZD!A|XJk(^1VQV`0<}_;m*@OtgYYM>e;@~A7Ooec{501A
+z#(kJ8HQ6;!1;*W&C%?Hb?>IACN@|*MTH5C5qI9;&1rOOL2Vas9P*6zD&&e;cQcyN9
+zu&_u@-Tbk_IfxCyo*bAYJlXfOD@@~z)2jR;5Ge&igMtbjxTcG@mNUYvGq|HWdG#GX
+Ms2Q98-w6`{0LM8^o&W#<
+
+delta 186
+zcmcb5i}~s;<_(P5llQFRm~5HDzgZ$Xk8yItJ+8^Zwc?YP=llh-9Vb7{b(nnif%IgD
+zJWU{<WAfDp!az3b=FYq`%xr0<Ah<cYD4lIG|6TUU!IvZi6cm#4bMlL<6qJpP%@dQ%
+zH-D^f4q}6_CkG}8Pxd|S3ez~_v?{*{L`uQXprAqruIb{f<si3kOg6fsJ$dyVKd1ql
+J|KAA{001IFNvHq-
+
+diff --git a/dist/kubernetes/kubernetes.css.map b/dist/kubernetes/kubernetes.css.map
+index 9119e2d25831c13d71369b9c1d12fd9d1472758c..d7d8feeeb6e34cfd1f9c32373a4cf68e5d12a509 100644
+GIT binary patch
+delta 219
+zcmX>zmE+7*jtz4zPCuu}$i8{;#Yv28X@(#;{k|`w^yaY3TyOzFUq*SD<a;khsmV*P
+zI70c8=U<VT%yCr}iM!eV>L+Hll+-liw6x9cH&?Jte_+hWHu>v)RW<_y3yb8`%?b}%
+z!=UWR4JSmV?>A%gfNI#zYtDF{Uj(91!O)<fLPtRv!rT7Ajd2UyO@3~Sa??+EFeX9`
+QnjYZ8D8Ajzld<g}0IGdV$p8QV
+
+delta 200
+zcmX>zmE+7*jtz4zG8r3eo_BFN<MfwajNH?o_%e!Z4!g_+<(~Iqw3@v1isN(xUq;!<
+z{a0Bhb6i!0ak!?p7cdG=U!cV(xw-D@VdlvR?|C-+-dw~s-NBQQWAgX=%528Q=7~w>
+zn-w0khC$hr8%~H!-*3j~0aCqP*qreszX(K?f}ue{g^q$Ugtz^J8{-y6)>IIf?(4=V
+YKmCLUV<Oa$=>a~B;@jOk8QTs50MpA!k^lez
+
+diff --git a/dist/kubernetes/kubernetes.min.js.map b/dist/kubernetes/kubernetes.min.js.map
+index dc91322a76e8449bec944003462d7c3e5ba08bb8..832de8c775f47dd29cc9384f7993f5fe1516a81d 100644
+GIT binary patch
+delta 446
+zcmZwCM>d@S0EXd%C{dz|lISgnxct|3qxW8uXwk0T_h9fHQ;u_t-bI)=CMFhOXd8D8
+zz6BUO3wZ8dpOfzGW~U$$jRoOQ5DA43gIF{i1noh`-EDd0-9uv96(T_-iX`z#B#RW0
+zD$>MfkuEYsrpOXsM7GEgxgt;Givm$7io{n@EJ{SFC==hrcTp}XM5U+_)uKk!iaJp*
+z8bqV`A(}+9Xc0d}tN10_L`bxY4iSj3=oAsrC8FZD=oUSqSM-VgM+S1^9|o^q;sZ8l
+zLpE$9Hfm!wZWA_XQ#NfgHfwV>Zwt0)OZLb9+CN*i6<f76TettVVVkyP+qPpd+qFI0
+Yw*x!0BRjSeJGC=Aw~MEj_~l#V9jC?JBLDyZ
+
+delta 446
+zcmZwCM>d@S0EXeCL<`Xg61_&hel9`u-V!BxcmF7fJs5n)l;a$ucM&FziHQXmW*c`6
+zz6BUO3wZ8dpOfzG=Aa-FMq<$*?C6YzhrK}<=?;REyW8^0yNATID@1}w6iFgkd=M!j
+zRiue@ks&^cOpzr%iENQ0az&oV7X_kF6p3Q-S(J!UQ6|2KucBO3h)Pi<szr^c6?LLs
+zG>AsgB)*Ae(IQ$!n`jpuqEkdfmk30+=n+xTEBeHD(JuzXp!gw%9vRM!zZ<-Mi4WU|
+zjoO%v+k{Qplug@=&DxyJ+k!3HlKr$_wrnf5YHRk})@{Q!ZOgW8$98Sc_U*t9?Z}Sp
+Y#9|iOA3L=(JGTq_YyX~J;+OxUZ|CXW`v3p{
+
+diff --git a/dist/kubernetes/registry.css b/dist/kubernetes/registry.css
+index 941fe42024e1d2e40da17d8319dce9bf1643f013..468a07914d3a17ac2a6cb6d8b34edf2999484110 100644
+GIT binary patch
+delta 306
+zcmex0llj+7<_(P5Oh!hVnX{W2+0zU`(0Z~!t<>b@Ie*z8{K;~&#3%3XV25!Z?v$PU
+zI@b!$&6S$$nx_KeZp@S4+?RKpnJpzX%{VP>b97NU+vNJ=?2|ng3QWFPA;e~2U}2G*
+zy7^<p0&@`vTfxwvph8DM87i}M!*WKLX&ctdOjg(=IJth4A57!rO>a1$?8$*i!jo_8
+zc7@rcyhoG`%AOo}SbcKpAuE^_MkrQnKE%W*47J<>+3pjEgW!fwJSjfe{LDm{UFXi|
+F001(oY@7f9
+
+delta 274
+zcmex0llj+7<_(P5lMQpkH%nyaF;2d{lWVeYt@z~SIe)?IxGm<BpXNGDUbszqvO}IG
+zlxE%BnRkYnEzJ}JH%AwxvoV_#R80Q3LuB&J3L!RQWAnr$^UWVC7MP1b*b0UQ1r<69
+z%21i58<sP&rh>ra_3LFPD{K;+T))W=rtk8mHylv*<iI51$v1Yp!mLu>BgzJ4PYyh+
+rJ~{P}70d=B6dN`lVqz4A+HHYs^@+nlaKk5_6rXH<W+Ke4b7yn_xEN)U
+
+diff --git a/dist/kubernetes/registry.css.map b/dist/kubernetes/registry.css.map
+index e40f986ebc8e025490029cb3a5ab7132a6a59b45..50746cacd7c3831ebfaa007396db06f0c1d63679 100644
+GIT binary patch
+delta 381
+zcmbPulx^ZswhdnoGZ`6e{(g8mBU_pw2u{9uS9<gMqg;&a5We+f#p7~Nx#<(c7!{_+
+zIWP)L*88t8eZq7`E_P*@w&OC>^BfrYCg&d)hbdp^z-Tnt{=ek(cMgo2n@-GPW=ly;
+zGfqp}yx{Z-w&@py89AmOX=9WWP*6zD&&e;cQcyN9u&_u@oxJd`?B;2gtgJ*Jd<8>;
+zf(jj&>~x<AjMCfx^DxeYxp}%jKcn3AJ$#IboDdDxF?rM1Ph%9@Zo|*$#)%~Oa4w_d
+z^d%CE4p5hDe<i^f%Le64Uns|@HoaJ$(GF&>5wgA8kIFN0F$zPSWP#+O?T-`~k8!X;
+lWTxL&WfY&@tI5bc{emXr1eoahOh%JQ%tG7OXfZx52LLBxe9!;@
+
+delta 356
+zcmbPulx^ZswhdnoGZ`Cf{(g8m<Mg`%jNFs2-4)xs{wNoOH@!fN(P4U=1EauXz5fc+
+zCroGLntn$BNazYPicID|&N@BMfst=={&8`TW=^p1^#2ZwT$|S(f6F|1=R=;&%T6z1
+zo4$7%Bggb3ZH$rv3JS^jIr&9a3d+XD=7~w>lNbJ#-8}7*m6ZsDuV83UP@w~po$fP%
+zQF{A-9>$qq_kb<nobJcNC^UT!A7dgXM2~e$-t_g;7{#{R@H4t`A_+d6%P2X0i3Fnq
+z$R*o9NHB)8fmqX*%P}fUFP3MtgIQ{XZ0Yu+@{C-J!cg~EAUS9IBL&7|9BdGo>GxF`
+f#i#dbGICG9pvgD^Cb~Y8(PR>{(DpT2j8Dq}D-m~p
+
+diff --git a/dist/kubernetes/registry.min.js.map b/dist/kubernetes/registry.min.js.map
+index 51e9188574f66752374df1f114558eff2d8d8d66..c245bf94081def687df3b82d7488ece65107513c 100644
+GIT binary patch
+delta 340
+zcmZwBNiM@-0LI~{p=L@AHLIB#+J665DK*dH29ieN7{cO>t;E9icL|{v>AF|2vGyLo
+z;@Lm-pYK@R-tJSyQZ+=`P|QY;p<0SU$c22R@DSzR6Up?)^IbXqf@l&k(JWd-t7sE(
+z(Jnefr|1&hqDS<KKG81{Vn7Uvq!<#zVnmFJlo%7^VnR%cDKRZ(#H>h*IWaF5#G+Ud
+z%VI^WinUKNnOgF{>T9Exv31+9P1~}p<t%T(A}d(Ywyk74wrgeEvwf@BfgReB9ovbW
+V+L@i(g<aZ}UE9r9qjvlI^atACorwSd
+
+delta 340
+zcmZwBNiKr{0EXeHp=L@AHLIDT{rgvon&&BQAQAc>Ls)#Vl~~xmmk@f9u6qR=Yu^DZ
+zp8Zq%`Ht1>?JgBWL8TZ**<2;MFNIN12*by{{6m;~PbAYH&$s3H3!*{9M5AaD&7wub
+zMXP8N?V>|;iZ0PDdPJ{Ch(6ITl43v%iXky9Qes4miZL-RCd8ze64N3rX2h(R6Z2w0
+zEQ%$uELJ|rWU9&ks;~8G##U|3)-7u}3oLJ;6>P(bR<cdovTZBdj_ul>?c0GJ+L0aG
+ViJjV+o!f<7+Lc{@)vGtZPk)14pIiU{
+
+diff --git a/dist/kubernetes/scripts/test-connection.min.js.map b/dist/kubernetes/scripts/test-connection.min.js.map
+index 1c5aa8fd7d638f722f6c1c92f22e75f793226c83..0071aa09ea1039acc7730cbf8f58ffbabe7cb03f 100644
+GIT binary patch
+delta 257
+zcmZwBJ5B;o00qztUy+X^AU_8M6i`H9;EfZ4iJM>n5EDA$4oEC+XicVI7j%Y>(6AD^
+z+pq=i0xV8{_UEIum!D<HAJ2{F8sGI6W<K_e8Jf|@+ou<-tj=aOb+W-J(g><n{F|T!
+zhQKfw0i$3HjDr_o0=xv1U<yow8So0U!D}!J=D<970~Wv{SOUvn1-$*Glk)Tb4R(jG
+sUM#$}CyrF*PVS{9b!o_hJW5kq(v~NAmX5qgS6-zjeHrZRiMxIO1Eo<}oB#j-
+
+delta 258
+zcmZwBJ5B;o00qzte-ULsK#&3XsK{4ld<GIs+=L5|Ak!I^Kqzi#O{QQMc7~47xDvbD
+zum$b{C{BNNhd*m4-(Mxq_vRzx58b&x9UI?!G3N8_d1l;TX|*>W?@l)Ok2Hdc6<-mw
+zzz`S)BVZJafpIVao`Fg5987^1;3b#_Z7>67!7DHa=D`AZ4Hm%?cmtMy>7+)vQ-$q*
+sF^GlN_Qa8jROMD`QkRA_<xcM9L0a-CZRto?deWDHJjrltPu!o^BNb0uq5uE@
+
+diff --git a/dist/kubernetes/scripts/test-images.min.js.map b/dist/kubernetes/scripts/test-images.min.js.map
+index 6f7463a7b9429c95da9755220a8a6b5a2120536d..63374b5c3d81262a234056d97f28016198208a2c 100644
+GIT binary patch
+delta 317
+zcmZwBIZgs$00rPM;)b{&1Bl~-+ps9&4FAtK3ZhVX3}Ry9F)UtaC`c^0g`MG@#M;Kf
+zf&x$AJAlR4f1}T_Gm`O3F^UJq1||yZvl+zJn9wx4ttT74%@eiB`?sHdC71vmZ~;t$
+zi{KKt46cByU<zCV)8IO|0d9g@U<TX<v!Dy+z&uz0cfcaJ3wq!lxDOtHhhPaj0*}EH
+z@Dx1zp#S*e{ui5MzS{1zQRw|TLvQ9wSt?SMnw-mp)a6ndawUO;(i9_BS`x{%#Bw9I
+U(w2_gNmuUWL3&ef)}MF&0A$C4g#Z8m
+
+delta 317
+zcmZwBJ5s_>00qz?ilX2Ljq-_qBx+P3;UTCXh?UE5l+3sciaRzG%vfX>bPjhV);1Ov
+z6u1KJ0w_*@2H!(#Aj9`u5C*-v2`hdtd})|4s2TItuD%-oa~kua(XX586O4ftxBxDK
+zac~J-1{2^4xC$o06u1VigB#!`m<G4NZO{gHz+Er{X2Beo2OV$^+y@W9L+}VZ22a2O
+zcnTK3=sy41^I}o@r)iJNneM;!;Y?gPlXJNcPcG$3uB9YpsfaIuRK-Y5Zlo>^xs^M)
+Um!`DjLE6%hN9m58$<wqo1M}E~SO5S3
+
+diff --git a/dist/kubernetes/scripts/test-kube-client.min.js.map b/dist/kubernetes/scripts/test-kube-client.min.js.map
+index 1be7644f798ca7d6cb39b90b5918eff531782d7b..9f16bdaca6b3837e7bfecfdb0932a12c7703b8c9 100644
+GIT binary patch
+delta 292
+zcmZwBNiqXr0EXd;c_t)?F=&KtLwEj8v?+&hf|M#tXJGM_EvuYFS=glNy@HEaWT%wx
+z02a^w8GQbf2KM?`YZu*+r=gwZ520J+A!MQ1Y2D}9+i%?KG@|k|q9lgIuow}eVoZ#S
+z2{9?A#I%?Zvtmxniv>{@i(*MsL{%({6|pL6Voj`z4Y4V<#I~r59kDC+-if~A%73HY
+z(_O3j(oZ7Ww*x!0h8@|l#g^EKo!Xh5TWXm#Em&?XYukktc4=33Z8snN<Tn5Q1Df7;
+Af&c&j
+
+delta 292
+zcmZwBJ2C?S0LJl&_nVL)p1~sQBD>j5;+aD@fgxKu1I0I5s+`0qG@1Ed!9^75jPV^n
+z@#}ws&!57;ULPw-o^)GjUXQ!^T|3Q_EKMIejr%ly`we@YT2OpO6vU7i79(O*jEQkE
+zAtuF?m=-f)R?LZcu^@_KQ7nm)D2rvWB34C3tci88AvVR9*cMf>BX-5!JHc02`ft>G
+zx^0$U`cYu}c3_8Avm-mU&>}mrQ#-S|#g<sZQp>DqEo<AkUD%~v+4V<1y2-x(00P%|
+ARR910
+
+diff --git a/dist/kubernetes/scripts/test-nodes.min.js.map b/dist/kubernetes/scripts/test-nodes.min.js.map
+index 709a7eea730c649c5d9d8dca92f75672f801a784..d53203fff2f0300caa6f9cee759ad33481ae368d 100644
+GIT binary patch
+delta 358
+zcmZwBH&Q|Y07cOOb559Z&I<THh*>db*a72=gUh(Z8(S;fg_RDSr5$^bg5I|Pi_@Rd
+zcO_b~x8iU*QwYLDkWPfpK_L?cK{D7nOg)835D^g-b)sH0h(^&QnnjCf6>XwjbcjyT
+zCAvkA=oNh;Ci=yI7!*TdSd55KF($^vgqRdlVp`0ISurQ(#e!HAOJZ59h*hyB*2RX{
+z{32ed#{S#BSAVkk@^2*f8GS9*;+C+aZCPNUr7UgRma!e%wLROn13R=MJGK+c+Nqt{
+bxn0<$UD>tW*sa~!y*=2Y<;ulc{^R8j+02@U
+
+delta 358
+zcmZwBH&Q|Y07cOeb50mA=Nte(VosPd?7&g};4*IU#?}gVVWmT7Y3E*~p!Y4n;`FEZ
+z^%E)DYax~lllgQI#uNGQVIv5WsUUdTUwaG^AgV+}REru>E9ykOXb_E}Ni>TV(JI<R
+zyXX*|qDyp(sOS;BqEGaTm>3X)Vn_^&5iu&p#JHFclVVCtiy1L1=ES^M5Q}0-EQ=Mf
+z`bqq!9Q|+mR{qZ9O21XvkH|}*61RjUZOsBp*}A1|!!~Wpwr$6DZO``Yzz*%mGIney
+cc4}vKZWnfGS9WbTc58QbZ`o3zl6!yt1E5=+S^xk5
+
+diff --git a/dist/kubernetes/scripts/test-projects.min.js.map b/dist/kubernetes/scripts/test-projects.min.js.map
+index 1131af20d867a6f201acf28fca3557c8d048413f..f8636f1810919961c43f8cf214ecd2fdca0e0460 100644
+GIT binary patch
+delta 264
+zcmZwBJ5B;o00q#%zzBkfi1Jqi`8a-<8QwssSPLPcv7@%Y;>MQ5V!|fq2q7W4D==Xp
+zH0;2;0E*L}_3;o{%kr}_98FB%nV}cV%w!Z8<D33?Fb#ai`8`?9a1pwRu$;6r-vlFI
+z6tut?7zb_e0!)BO@DfacY48fnfY)Faya99IEtm)Iz<aO&7Qqr&1}k87!`f<-KbP2M
+u|6JSpneS@yAdga)CuvAio~0#i=}1>z#F1BdlXv-$p19(Pzn$;;`>%gBcx)~J
+
+delta 264
+zcmZwBJx;=400!Vdu@rv*1rb4%Ux6anme1(sSq##}jhO+4H>@TO4VPdegv8`M0f`53
+z;Rd`1V0iXt_5T-J$@f<|2!rvf2|a%te!Q75croVleK<0{>;CMmMl_2&Cn}}v^qgP}
+zjDr@K08c<0Oo9%W0#Cs+@Ep7V(_jY7f|uYGm;>|RHCO;|z#@1HmcTN2w`OIz&L2x`
+uvOCYV7L#p7?&U$MQj@wgq$w?Vl(uxFE3Wk9N%}I7XYs_BU^Cecf2Rj_N^SuF
+
+diff --git a/dist/kubernetes/scripts/test-tags.min.js.map b/dist/kubernetes/scripts/test-tags.min.js.map
+index dbf3c63abf334735eabdb8ebfe4532fb4a79bc8c..0dce5f966c783245c35b39879a99ad8bd2939148 100644
+GIT binary patch
+delta 205
+zcmZw9xebC~7zW^o_kDr)Eertuzl6#i+`yPf!4j{<8w(q4BykQ6B?B3E@EgG5X`l2P
+zXHszshkkHS+Eu=*PwEh8r98FSZI9YJgUApDktK3Oo+uDSqC}L53Q;9$M4f05O`=7#
+zi4M^v%r~rSX#UIN`@`NRpR@fkE>2{Lp6H8#7>bb?i;0+unV5@(Sc;Wc3p;Tl=Xw1B
+D!2Ls|
+
+delta 205
+zcmZw9ITFEO7zW@;?E97=_9f{henaODZeYl-aEUj?I|>br%s2<5bRgpnz5^(p_IZC}
+z<1H=+C(uE-RC?xzdb?6OSSYn$&v(j?Kp2EcB#0!DBGN>L$PzgsPZWqEQ6kDjg{TrW
+zqE0jj>k0dOu>R%o_2zC~pU8cfC+}#Brf7+_a70IRMNjm_Kn%r5jKxGuh5Pc3-u?Uo
+DyADNo
+
+diff --git a/dist/kubernetes/scripts/test-utils.min.js.map b/dist/kubernetes/scripts/test-utils.min.js.map
+index 1cbbb226bdcbdc16f497884b682e0d3cd0822955..03d881fc182672ba042aac25671821704cde262a 100644
+GIT binary patch
+delta 210
+zcmZw9xebC~7zW^Y-v{1!A2<N`Be8M^D_de>Xe=1vO?)FIo%YUPC~R23o-JI#Zvcy@
+zed6mQ6^qc*ot>*}Q#q!6R_@ML%2J#C_GDWCks{JWhR6~*B2N^EB2gmBM1`mlHKI;5
+zh$f*CEuu|yUg&-<oqzfL7#N3p^37<`J20N<o9A~$PxQq==wc{FVk{<NDrRCX7Gfz@
+K!iYS7orFJXy-Gs>
+
+delta 210
+zcmZw9ITFEO7zW@;?E9A3chO7yhRz*ST7yg)MUL>!ct^@~^v+-unp{Bd7OvnsfZ}PN
+z=zP;65qd4hb&gBr&g`SRTPfFBD0NuR_sRwcjnIi05hoHvl1LG0B12?}9FZpqM3E>F
+zWuih<i5g)%V7^brzx=ultj+cFja8nnz`E-f&o@O~G(=OhL|b%3SM)?*48%~3#8^y(
+K_4NGdC;S0z?MxN`
+
+diff --git a/dist/kubernetes/scripts/test-volumes.min.js.map b/dist/kubernetes/scripts/test-volumes.min.js.map
+index 9eded5166ede4994606ccc3eb287215c0b1c0ae2..9714f199918b391a9a6a27601e88f830bc634e8a 100644
+GIT binary patch
+delta 335
+zcmZwBOD+R(00!_FukolVrKPI%EaN%T|8z`?w%ABC5jSXrg-y?3@v$Kh6Pc~V8KjHZ
+zd{=M_$M7A%;<x`L$-9-v+e0A;yT*4-;QIHb8~Vn0rrNCC`kv!N?NTl(7t_(FWyily
+zcIuJf0BC`O;1D<rj)0?}4UU21-~>1crobsM4Nij@a0Z+Ov)~*!59Yu;xBxDK1#k&0
+zg3DkDEQ2fHD!2x&gB#%HH!B~P+5eXDPrh*zzr5O+KJV&Z)^o2@kuBL4M|Naa_GDiU
+m<WOAkq$);ysYxJ55=vbfax5ouDotrgTh8RX-|JjlUH<_Jx_`F-
+
+delta 335
+zcmZwBOD+R(00!_FukolVrKPI%EaTOg{;SoZEjAKO#0`X*g-y?3@v$Kh6Pc~V8KjHZ
+zd{=M_$M7A%;<x|B@w*kv+e6L^Jilgwvg-%8brX11WA0m(JL5V|*ePVfVm=vuT6XmN
+zWG5a84uBRo2o8b6;0QPh+Ta*C4o-lRU;>;1li)O%0%yQkFb&Ru^I!(df(zgxm;;x<
+zJh%)Nz#_N;u7YdeI=BIDezWv(nf`AX{bZXr(aWoy>eFw0S<k(0Nw#EL9NCdw*^_-a
+mkg~YqNkxoQ<xpx;mm_INQ;y|CPNgMn>ByO!_j}!otLs0mrGbh7
+
+diff --git a/dist/machines/machines.css b/dist/machines/machines.css
+index e14321ada396c5656457ea6c9ae206317f76d948..ba70ad1cb8fee9c79c3f6f887f7e8933819d1e14 100644
+GIT binary patch
+delta 251
+zcmex%k@4F_#tAc+jEpwh7&bGqrx}8v_2g<-smTwF{<1;%lO37mU`%$Ca8|JB<b#G{
+zlNF>{C)b&%ponm7K5lZHnJpzX%{VP>^AwA8w#g1|?2}C*1SS{o39%U%SXd;dZq~AI
+Q65h<EWWYZlcAwD%0R6U4fdBvi
+
+delta 245
+zcmex%k@4F_#tAc+j14y17&bGqr-Fg?<Z4%`$q$VFvVysj4cX<{ATpELO~PT!1TL}3
+z1|}?%>r7OTgeIACZa!{uoOv?8EZ6247RhYPCIuCf4I)G)7w`$O85^4?CYf*6vTqXJ
+O%%x<&Pk)QgXaWEWHc+Ji
+
+diff --git a/dist/machines/machines.css.map b/dist/machines/machines.css.map
+index d7aae3e0930843c4f588799a3ca8d73e5c69b917..4c976858d971ade4faf2a6297292b91d6aa6aa03 100644
+GIT binary patch
+delta 125
+zcmezKmFdq{rVXbun2d}zpUIfc$eCscg4Qv4lT4*Hw`FlKvOz>9Z^)Nthe}R<7$G@%
+zyOP-Cm)Y7d>5WQSlgqQkq1?@hIeaW^DXD43X=$5F3s$gA?%U2WS+!i5&A`CIA~|)l
+IU->#`0ErtdApigX
+
+delta 121
+zcmezKmFdq{rVXbun2ZfJpUIfc$e9WT)-idLOr<urWpOaFf(0h8&sSiF%1wS4Avt-w
+zlGx;z+1hLnvB?{iv?iBli$l4a6La`jCik`RY_2X?#5Q@}JdVk#<;rZv#^#Ah=9~S>
+H*Es_KvIj3L
+
+diff --git a/dist/machines/machines.min.js.map b/dist/machines/machines.min.js.map
+index 1b9be5fa66d0317fa243a897c587a8117b96efe5..780573e014f18878e3e7b1a6e896cfe114813c29 100644
+GIT binary patch
+delta 183
+zcmZw9xedZV00cmp|9=hU{|mq}+}RSPkeF*=TOe4GB5DB<5>l4g0thCZ?DOz4xu5+*
+zXv{tdt+DQyCe}r18eKtnM2^T41)@llh%!+jszi;b6AhwCw1_s*A-Y75=o3CMAcijl
+g&&%Ka7P~-3GM0%<WhQf3$Wm6amW^!RvD<x5KmBYww*UYD
+
+delta 183
+zcmZw9ISztQ00hwBzON|m;&K4Kk?=`8iWLy+xq`*S)_4|;rKQKhIe^7$U;cSGx!lk0
+z!CZ_@qU;!EK@=Jj+aSJzaEJm?BuYe?s1Q}6M%0N0(Ii?#o9GZ-qDS<J0Wl<8VnmEz
+h@Se%v{bo~7CNh<o%w-`<S;<;_*~nIQZ=3GFryt;WJ6Qk#
+
+diff --git a/dist/networkmanager/network.min.js.map b/dist/networkmanager/network.min.js.map
+index 231c0c6d2798a4ce9cea4db5c1e1bfaa74e60be3..aaa31b3f351f6ce79bcf7a1439ca228dc0359bf3 100644
+GIT binary patch
+delta 123
+zcmbRG(theo`w596sg|b3Mkz^YiDt>EW=0mN7HKBNlk*uxC;sDaoY^{)v2`X>>rCd>
+znJld{SzBkawa#R3oyoCvCTB(uR;|-NDDecfr}uIKF&7YX12GQ}^8zv7_ViwUy>tNo
+CNi5m`
+
+delta 123
+zcmbRG(theo`w596hUNz5X%;D|i3VvY#zx5oDXB@8lk*uxC;sDaoY^{)v2`X>>rCd>
+znJld{SzBkawa#R3oyoCvCTB(uR;|-NDDecfr}uIKF&7YX12GQ}^8zv7_ViwUy>tKx
+C+$|aa
+
+diff --git a/dist/networkmanager/test-utils.min.js.map b/dist/networkmanager/test-utils.min.js.map
+index cbf0aa4abf15dc147dbc5aa961159c1b5c7cef7d..fd810a38aa8b357b7cd3f3ef00badbf738cde4d9 100644
+GIT binary patch
+delta 90
+zcmZ2@L}1|&fe9&+sg|b3Mkz^YiDt>EW=0mN7HKBN_9m9*7LB#7wTxS9nYJ{EU{f=l
+daT!z4<aLJyxAPrjTFlh$-Nv-tyN&tUYyfc2A65VW
+
+delta 90
+zcmZ2@L}1|&fe9&+hUNz5X%;D|i3VvY#zx5oDXB@8_J&4=#*MYDwTxS9nYJ{EU{f=l
+daT!z4<aLJyxAPrjTFlh$-Nv-tyN&tUYyfd7AAtY>
+
+diff --git a/dist/ostree/ostree.css b/dist/ostree/ostree.css
+index b634b36cc3aaa569a88bc63132a50a55819bde78..ca57dfecbe05c9b37ad9911bc7fd370852971899 100644
+GIT binary patch
+delta 133
+zcmbQ<&p5rGaYLmLlabNpYN2LE_B2Bfw4S_6O=_~d$X_-HfAU8$VL`)!3WehQoXivj
+zWvHl|XgExPqm0<(ouV4ZTzfIj&1_=Fnb}fO(~Q&7HeZ%ZXPaEF&OX^uL5a=4z``Oq
+Kb#tbIo;m>Z-YBmC
+
+delta 128
+zcmbQ<&p5rGaYLmLld-|(YN2LE_Ea#ip1ey<YO=h@Up5GT@<%aYLBoOyh2s32%oGJ>
+zsHmH0I81?~jM(Izq8i9tdoj+<Y+}cmCx6i6+I(FynT^q8vbBN+o3XKZVv_mhOa(o4
+E01MPACIA2c
+
+diff --git a/dist/ostree/ostree.css.map b/dist/ostree/ostree.css.map
+index 2ff704bf7b3d28e95b0e8b66bbe744eb58269838..1b9f3ce8600b9ee99b0814f012df9c1d4c7c3d30 100644
+GIT binary patch
+delta 137
+zcmaERmFewOrVY!~n2d}zuTY!L$eCscg4Qv4lO5WmCbOCdOfJ&+!3GhXT%ak>4plID
+zubAZI^_q?_sgK24lNGeYVcb9`#m#YAZ<*OrQqzpn(l!U`tzes+XT>)8QmoKqK~rHi
+U0|N_-<kZOmRwA42OxKqJ0N&y*9smFU
+
+delta 137
+zcmaERmFewOrVY!~n2ZfJuTY!L$e9WT)-idL9onQOvziD@F4FkH1`(ZHpefG|RWNz4
+znB?U3nvSes{^Uk2*~z>me3KQl#Ni@Jo8z?JGEdHO;n^Inw}_3!q@coj@`YHD$%3ZB
+VY{tgsiAm;@1*}9i+nKH}1pt(2FZBQb
+
+diff --git a/dist/ostree/ostree.min.js.map b/dist/ostree/ostree.min.js.map
+index caab8772af944e1c097abb7cb7c99a4d11faff0c..2f6e56cc585babfde303b0be53f2993f6d7a2c42 100644
+GIT binary patch
+delta 292
+zcmZwBIZgrr0EOX*qPU?bI4*#=;jRpW;|zk^DQqaf#5-78y!gk;gcEoO;@N13?*JBG
+z|4n|rG86lLDaNgS8oi}SGfbm?n7j@Kjd<8Al|K+uA|s~7jL3>vF(-0jUMz@3u_Ts7
+zUaW{!Q4nilT@*!0Y=}T?iY>7%c0^fJL{;pHn%EQj;y@gVqY?F9@NegH9MtXDPVCgq
+r?A$Kw(yr{<8Wvj9B5T==#dd3nrPj7P>sZ(B?ZF=H>31AFXW#z-3yg9d
+
+delta 292
+zcmZwBIZgrr0EOX*;sPoz;JARe;sVIvfHUsPDQGChMDAc|@!}sV6HnkFh-afAyaQN#
+z{Wt#o%8c#1SB%1LG6<veEghs`61S7rxbxF5l|K+uA|s~7jL3>vF(>B5g2;)ySQJZQ
+zSro*ISQTqxT@*!0Y=}T?iY>7%c0^fJ#IC4{J+Uti#GyD6$3trU;NQ;YD5%+qo!Xh5
+rTiqJgv<qulXl=W+$U4@wD~m0$YrC;qyR&<Hut$5c=f6?#l6{{5OtNxq
+
+diff --git a/dist/ostree/test-utils.min.js.map b/dist/ostree/test-utils.min.js.map
+index 80dbdcdf20801ae91711adec2e36c912f380558f..bb16371dd172004d8e9df05ef22bd674f049b1a5 100644
+GIT binary patch
+delta 207
+zcmZwAISztQ6a~<HoaYHtR2;DfH3llTV61KUBsQ+X;>N<5cw^y8jGM7!6Lh`>Se*JK
+z-<L|n<7jU;QMf*Z!O9QUksribd)r+Uc=6L$*3(gi3qb`MU<S;BIWP|vz#>=z%U}hp
+zf;F%XHozv>0^48*G~cugZT?GM`@4I%rrHu+(Gz`Pi-8!5k#NLVOvF^o#9S<d`$_fk
+GeER`)g;9wB
+
+delta 207
+zcmZwAxebB<7zWUQ2i_;BsCZ%zK?9vD7;76ypm7R|FBZncFBD8-T*i_m===w;c=gM_
+znUagw#q^v*kT_l#he_xJz8ggT{+Re~oVtpUT8effsDLV10?S|ptb!U?1M6S|Y=SMY
+z4R*jT*aQ3E033q)n}!<c|B~$Vw9oe<GQ>!X#YC85DrRCXEU^$vu@Y;s5nEw@ifDIz
+F`~atIQQ!ao
+
+diff --git a/dist/playground/jquery-patterns.css b/dist/playground/jquery-patterns.css
+index 4fe134165064fe5e978d93f6d193430bd3abb2b9..f0c5e14ced731c1e056fdec8f3ef4aa6f2098ab6 100644
+GIT binary patch
+delta 116
+zcmZ42%($+ZaRZ+KlabM80fA;l_B2Bfw4Us*A~ku7;9oWffAR`3IT-V{P&ka)s3kQy
+uNLU5ImESyD_&76LN@|*MTH59e@pLvu<H;9fHP{RcEG&{!H~*8}pbP*uV<gA`
+
+delta 112
+zcmZ42%($+ZaRZ+Kld-{O0fA;l_Ea#ip6st8HF=BRUsf=8@^UeGHi*pR+d|<mW}}wW
+s<RD=c1Xq6ZY~ka~ljkdNY|au-Wn(m%d_h)&&DhvHG0A-MKiLh+0B0s9ga7~l
+
+diff --git a/dist/playground/jquery-patterns.css.map b/dist/playground/jquery-patterns.css.map
+index 14c24c4c2e615b3d99539200d54b803daf3d5e35..1508e9abb8a7aa038f20e2ea8400835e2702aca3 100644
+GIT binary patch
+delta 122
+zcmcZ>eJy%J4;Pb>(dIs`>5S}Yh9GD?IZjq)vj-0cLLiV&c=BmpZZ?R5$<@5kFlIlm
+x%;X=usz}_;_I#h1*-}!|jMLIKn+vUAn_REJG5NWKGMj;cg++4eW&z1#A^<IiCG`LR
+
+delta 111
+zcmcZ>eJy%J4;PcM!R9`$>5S~DU|>BtPF7~K2M-4$E0{mIP*8ylA~m_1HyXz5=arfK
+qgI5)ayV;)a6Z7N%4W7-mLW|fKO(s8(&|)(-Hcw14-z*?`OauT^1|;SH
+
+diff --git a/dist/playground/jquery-patterns.min.js.map b/dist/playground/jquery-patterns.min.js.map
+index a0aaa6e21db3be624eb22bb6135ed70c8c868fbb..7a2cca3e560062c7f36bab545a82f69a635110ea 100644
+GIT binary patch
+delta 59
+wcmX@Im-)zE<_W1H25E+Asfo$SmMNyDMwX_=riO+V8!NrKu}W;d-u*TR0Ae*1Jpcdz
+
+delta 59
+vcmX@Im-)zE<_W1HMh2;-$(E_+K*A!?z{tWf&BS11rB^priOtu$-v$8yP_z^8
+
+diff --git a/dist/playground/metrics.min.js.map b/dist/playground/metrics.min.js.map
+index 75809965c3eb6ae6518772bcf791baa1fef7a0f6..46e09c1756c19f725815e93287a83756b417528b 100644
+GIT binary patch
+delta 65
+zcmdmKw$p4vtfWDjVOnZpa<XNLsi~2rsj;b{p@qG%xmn7@Ig%UuGekwODcH;{rpF2Z
+DsCg3#
+
+delta 65
+zcmdmKw$p4vtfY}as%f%isyUFbNHj3AuuL;Cuuo1)NtrlDa$|pns0cO%o4LjGSOKY)
+B6G;F7
+
+diff --git a/dist/playground/plot.min.js.map b/dist/playground/plot.min.js.map
+index ec66befa6e7f3d548833c2509502b57c39f7a040..2e6be0fb2850bc46278483688e045d51a5f6aba2 100644
+GIT binary patch
+delta 96
+zcmeA_DBFKfc0!b-L7HJ&YGQJ-Ws0e(k)^4zsiC2Ty|KAj%EVbxjlHeCjIF&)t-Z`!
+hds&VZiepo(q@y%lE|O8Ey{(7^h*`I{6|r%?0{{$cA65VW
+
+delta 96
+zcmeA_DBFKfc0!b-kwL0yvSq3{kg!NJFtV^rGcmAFPD@FdI7_Orx3!nCwU?>2mw9V1
+f%dtXnY>Jh1l%~r?GRm~K6|n#@>-M%HHqLhd7Jwg>
+
+diff --git a/dist/playground/react-patterns.css b/dist/playground/react-patterns.css
+index 07c7e3b425c86bb3d8866cce51fd23ac2ba79f6e..c6534708c2e4d9f7fac3b16319bac20a9382dbfa 100644
+GIT binary patch
+delta 114
+zcmexd^|@*Tp8%7Q(PjaGW=8fjLlCr{?5`p<d5hp*HVA+63Nbkt^R`epjM=CqH91IF
+s1;LfyJX`oUGh0e(nsHj%<_z(4Hb&#g7i2Zq3=AwRl2bSTlP#480A_t8{{R30
+
+delta 110
+zcmexd^|@*Tp8%7w!Da!0W=8f@FtDENuOc;hi{M{YFn98DF?lwK%;eib;V@>Smek}R
+qVHE^de)DYM<II!iD{ySi5>I7gG?{!sR)fvh*gP@GeDgoqQh5NCXePS=
+
+diff --git a/dist/playground/react-patterns.css.map b/dist/playground/react-patterns.css.map
+index f37712fb7d6a205a097ad629b148de7b5a6a489e..4297a921a09662d9a5154ad8c92524f1b0f2e29a 100644
+GIT binary patch
+delta 111
+zcmcZ=eJgsy1TH2cqs^1JrZcjo8G_(ueI8Xtb_m;g@*Z9}sQBc1-e?%pkxP8?cU~<d
+p?q)l_@62o|scFV(X`8KuR<JP|Pkthy#b#h&VUe7=Sw!-f2mqZ6A_xEg
+
+delta 105
+zcmcZ=eJgsy1g^;!xFt5P;A&)KO9g|?`aG(P%s}Sk37V>4x}G;0DmU4YOMLQoUM(c<
+mW;?#`%xr0<Ah_9DXayUi$>b*zT5QI~=7~w>n?)p#i2wk)aU&l9
+
+diff --git a/dist/playground/react-patterns.min.js.map b/dist/playground/react-patterns.min.js.map
+index 6a6bbd095fa83407c5a168ec490cf63a570ac1db..fcba9d9f328199e9f1afb83b5a6602a8e3e44d5e 100644
+GIT binary patch
+delta 77
+zcmX?qQRMtZkqIdh25E+Asfo$SmMNyDMwX_=riO+V_QvLBjWw+`jIA|HTWgs0EJU!W
+PYTswUynUYqi{J+U^lKRU
+
+delta 77
+zcmX?qQRMtZkqIdhMh2;-$(E_+K*A!?z{tWf&BVYyIW48JrnQE#wT5YH4YQtw2sTyi
+O`z)BZ@3UYL`~U#>!5KLK
+
+diff --git a/dist/playground/service.min.js.map b/dist/playground/service.min.js.map
+index bdb682fb1e4e12ab684ffc8c1012cf0b14c64219..78e58b354198cf6bf68f5d1a8dec2d65522b194f 100644
+GIT binary patch
+delta 76
+zcmX>(f$8J~rU|i925E+Asfo$SmMNyDMwX_=riO+V_QvLBDOwZfOK+US5h8+3#bk$2
+Pk;x5G+?&sa)EEN*q$n5U
+
+delta 76
+zcmX>(f$8J~rU|i9Mh2;-$(E_+K*A!?z{tWf&BVYyIV~kcYvO$AjgvS+M6jut><}t4
+Nxj~A1^VyIZV*sb47$X1x
+
+diff --git a/dist/playground/speed.min.js.map b/dist/playground/speed.min.js.map
+index 261aa96e9b82752e89caf276784de2d12a3031f6..ac83a8472cea69dda1b4e221761432ef6cec67d3 100644
+GIT binary patch
+delta 77
+zcmexZ^|5L~w3I=bVOnZpa<XNLsi~2rsj;b{p@qG%xmk+V#Cb9sC%)4X$EHF_M``i{
+Q5t+%ZI_8^SYIg_%018nVcK`qY
+
+delta 77
+zcmexZ^|5L~w3LxSs%f%isyUFbNHj3AuuL;Cuuo1)Nzs}(PiEu9cUt1uR4C~vO@1IE
+OGuc(geDh1~4nY78i5a#4
+
+diff --git a/dist/playground/test.min.js.map b/dist/playground/test.min.js.map
+index eaf9ac303a4b5b365212354cc3983130b883a035..e9b18b30c2228480b0f153d3229486f9decac786 100644
+GIT binary patch
+delta 66
+zcmcavezSZ+l$1f5VOnZpa<XNLsi~2rsj;b{p@qG%xmk+V#CftCCkknbU{kSqyQY#5
+E0OVv8dH?_b
+
+delta 66
+zcmcavezSZ+l$4P{s%f%isyUFbNHj3AuuL;Cuuo1)Nzs}(Pj=%(Ax#l%DmHJ|R1yLJ
+D<>wT+
+
+diff --git a/dist/playground/translate.min.js.map b/dist/playground/translate.min.js.map
+index dfb8df5d7d596802e753dc91ce6879a525e46fc8..59bef64012e8831c64966f22096f1897f50f309b 100644
+GIT binary patch
+delta 203
+zcmZw9I}X7B90%Zdzu%=E^{TZRB}FHvFd0-@y@AAP_{H*zF!dxN=_!ojH2w!LeCrq8
+z?y*SR_nlc_1;>NuIlgVr9eZJ0)_Sv8E&az^xe$zjaWDZU!4#MVGhi0XfqAe17Qqr&
+z1}k6{tbui~@uYH^s{eA`(8Jw1p@rL}Vq9HQ5lzt&s%VRj=!%}uL|+WVP>jS_=r7lt
+Gd_O-+$3mC@
+
+delta 203
+zcmZw9HwwZ47=~eD?7c)|i7l>Cf>@HtQ#d)Oq})Job@*`kkT`h~5poJg@ihJiaCqMF
+zjc<_>i)i1O+riRvgSEst+H=PZ7xu;regFQ}E(8@Y0jgjUOo3@I17^V-m<J1B5iEga
+zumV=W8dwJ#Pim*B{%>wt=3{qOjmLJSS=Yl%6HU<)x@e1z=!%{&L|+WVP>jS_n6JZZ
+H^8Ne(cLGA!
+
+
+diff --git a/dist/selinux/selinux.css b/dist/selinux/selinux.css
+index b6ad72f06f309e4985640964a9d23e6c304ec08c..a9276f3bb4f860e055a38b396bc9fae0c03b65e5 100644
+GIT binary patch
+delta 122
+zcmaD~{=R&|3??I^jkB5=+0qO_aI-R#1dKh|ky#EZJUNv)9L7xG5}SO3Sp%6H$HKW;
+xmE|}yTS{u0aa!8uPweSzlP3tXPR=)%;Y-fX$uF`}P&P2Iut-kb+`*Tw3jjViCA9zm
+
+delta 120
+zcmaD~{=R&|3?^fPjkB5=*;2t^voezeBP*CW*^pfxDmpopIUL4J;1ZjBgINQa8^^-A
+xS(W8D^JIQmuFc=rli65J3M#C*Cg+>W@FnNx<QG{fC>tA_CnlM1?%+$;1pv7OCjS5c
+
+diff --git a/dist/selinux/selinux.css.map b/dist/selinux/selinux.css.map
+index 08c1cca3d88d101f8966958f3aa0e5c86820e853..0ff9e7bb406bb8fc8c142c703dc3b8798ac36f56 100644
+GIT binary patch
+delta 107
+zcmaDI`8smLLQW<lqs@ysr!%sp8G_(u2X0kHb_m;g@>w1^sQBawJkc=bM;=E6Q)Y7r
+m?<Z!ql+-liw6x7Wf-Be<jVFH<*J3j;u&_u@-K;8cOauUJGa`rp
+
+delta 101
+zcmaDI`8smLLe9w#xg<94<ZNVQO9g|?4&17Y%s}Skg&L}0dIC>0RBrM|9!CUIW^)Md
+iCuX)ZQxM$jBe;T%(PZ*haV<7uWAnr$^UbOf$3y^%+9R(3
+
+diff --git a/dist/selinux/selinux.min.js.map b/dist/selinux/selinux.min.js.map
+index 88242b36afe118ba3646126fd7841ea7bcec42ef..4d6abdb9b5696031f2fa612423db44b7aff11ee2 100644
+GIT binary patch
+delta 136
+zcmex=DDeNGzzI<zsfmeZCMHSd#wG^lmZoM&sVS++lLJKLC(je%X`I<Qld*LsQ|nCT
+z)|o7=Gg(__vbD}+Z=K1}I+L??CRgiB?yWO<=J8-Pq}`jB2Z(urm=B2gfmi^D1%X%y
+Nh=sR%^NN^+0093PEA0RP
+
+delta 136
+zcmex=DDeNGzzI<zmc~ZOCMl+7DXA6)$;oMH$tFoAlLJKLC(je%X`I<Qld*LsQ|nCT
+z)|o7=Gg(__vbD}+Z=K1}I+L??CRgiB?yWO<=J8-Pq}`jB2Z(urm=B2gfmi^D1%X%y
+Nh=sR%^NN^+000~hEKdLc
+
+diff --git a/dist/shell/index-no-machines.min.js.map b/dist/shell/index-no-machines.min.js.map
+index 2952e7ebeae53822857f1f672e6533be09d1a630..5ae4553597972156c3a154f376d5df32bf640817 100644
+GIT binary patch
+delta 71
+zcmaF)g5%{2jtNPUNhwBV<_4)L=1D23$!2L5MyUpA_DN<*h7%V`Hcr_(h4FBx2sSm_
+Kv%?tw-30*378;rW
+
+delta 71
+zcmaF)g5%{2jtNPUX{JeLDHf@zMy6?IX(mSIN#@3u_7>*GX%iPpHcr_(h4FBx2sSm_
+Kv%?tw-30)tg&B7M
+
+diff --git a/dist/shell/index-stub.css b/dist/shell/index-stub.css
+index ae09d7a61a529f7b1cd48f7f33bc9b9cb272021b..2c9fc90f76fabfeda5cecde7ad5a280dd55a60b4 100644
+GIT binary patch
+delta 114
+zcmdnuvc+Y>3??I^jkB5=+0qO_aI-R#1dKh|ky#EZJUNv)9L7xG5}SO3Sp%6H$HKW;
+pmE|}yTS{u0aa!8uPweSzlP3tXPLAVKVKXqWut-kb+`+d-7yz>#A}#;`
+
+delta 108
+zcmdnuvc+Y>3?^fPjkB5=*;2t^voezeBP*CW*^pfxDmpopIUL4J;1ZjBgINQa8^^-A
+lS(W8D^JIQmuFc=rli3(eCP(pUuo)YhCnlM1?%-P^3;>vRB1ZrK
+
+diff --git a/dist/shell/index-stub.css.map b/dist/shell/index-stub.css.map
+index 7116f2a1dcff46c3d164165682f175e9703d3bf8..f06d65ba90ef45b7efb03ea26188fa612f1352b3 100644
+GIT binary patch
+delta 124
+zcmewu`7v_Ca!w{Aqs=Qhr!%sr8G@ko<VqQt&B@#xjBF5r$%Q=fFy=I#Xc)7BTVgUl
+zuO>2gHZSMqc;2_nY$>T}#%XDrg9KNwP0p8Pn<SyiW?*1pk(@eNP*!BKy~HLF0D@H|
+AegFUf
+
+delta 120
+zcmewu`7v_Ca!w{=gUu^Br!%srf`RqqN*S5W$=n=_Y!HFTg*@^w<}{vY7_)&}VlqFk
+vCNg(6FX!fX-nYz?v(<SvM+h!rV>FrkTU?9H*w{QV$$YY)tjK12iA^E^%W5Zv
+
+diff --git a/dist/shell/index-stub.min.js.map b/dist/shell/index-stub.min.js.map
+index 328e0810dbdb3c06fd1b44af9cc3c22e46914dfd..0459bf357e56c9f0cfb8d3eb50333b9735c79dc2 100644
+GIT binary patch
+delta 99
+zcmeymT<+^~xe3uyNhwBV<_4)L=1D23$!2L5MyUpA_DN<*hFX&sGAT4pZJo;4I+dw)
+jD)ZK<EVCO#uqmH@v6Ee-J))5Xh*^P{ZF@u``&=Oa00JWv
+
+delta 99
+zcmeymT<+^~xe3uyX{JeLDHf@zMy6?IX(mSIN#@3u_7>*GX<CyPGAT4pZJo;4I+dw)
+jD)ZK<EVCO#uqmH@v6Ee-J))5Xh*^P{ZF@u``&=Oa#SS6y
+
+diff --git a/dist/shell/index.css b/dist/shell/index.css
+index 1e74cef0afcf2a6b6370104e26760045770d773d..6e1e6ec30fcb8c1dcd0ce43a8d0d9cbbc3688324 100644
+GIT binary patch
+delta 126
+zcmZ2~k8%Ay#tAc+jEpwUYG!0lGXz2F$qlJelkJ%PvO)Nh9hv1gpi*3u1(ZZ5*DyQ4
+z<Px~VCf{JzK<37=aBfy*InK<MlA30mmbUp5dpg_X3Bs(C<M>qA3=AwRl2bQ#@GVaO
+E01opfZ~y=R
+
+delta 120
+zcmZ2~k8%Ay#tAc+j14x<YG!0l1q18J4XIL-?U??ug1M6o+2uK)GF+1dltd@jFgvh8
+z1SThNiA}!2tbxppW8vJa%5t1}GQTX>=5OrDY>Xz8qxdw~jE&6`lgu}F@GVaO0O9v1
+Ai2wiq
+
+diff --git a/dist/shell/index.css.map b/dist/shell/index.css.map
+index b892c7e12a0142fa973836dd6cdee1ab24b1b068..49cf6b70db4769d457f1f2818cdc379d91e8d19f 100644
+GIT binary patch
+delta 117
+zcmaDJ`8;yNTuvq<qs{X<r!%sr8G@ko<a`;K&5_(3jBF5r$qO{(Vay($Xc%(=kIZCF
+uUR5OS<^bML%xo#CX~t=3n>_?quuYyI&oTLjxH6l8frUkK>SjfWV<G^PKP0CB
+
+delta 106
+zcmaDJ`8;yNTuvrqgU$0fr!%srf`Rqqd>NU|k=z`N%s~F+xf-fqx`!v44WeN30v?&k
+qoV=<?+|2>JpO_~<kmB6zEx448(PZ*RaV<7uWAnr$^UaD9$3y_FVIz(J
+
+diff --git a/dist/shell/index.min.js.map b/dist/shell/index.min.js.map
+index f70ce0fdfe6cb7f1b7482f5ebb01a086eb904d01..030680d4f3da70f45058b418ddca3306379d8e9e 100644
+GIT binary patch
+delta 114
+zcmZpjF4sC;ZbFzyQi_q8xj|}*c~VMhvRRsiQK~`OWJVV0#@5zW#@1G*)>h`Ntt@rb
+xSQSoZ^kEg5E~~+2H$83(qu}-&4YtKh)8D;h(QEgvX8~eXAZFX{UC(aC0{~;1B^>|&
+
+delta 114
+zcmZpjF4sC;ZbFzynrV_*ibZOwk!hM)nu(EllDV<vWJVV0#@5zW#@1G*)>h`Ntt@rb
+xSQSoZ^kEg5E~~+2H$83(qu}-&4YtKh)8D;h(QEgvX8~eXAZFX{UC(aC0{|dqBpm<%
+
+diff --git a/dist/sosreport/sosreport.min.js.map b/dist/sosreport/sosreport.min.js.map
+index d32109f308d7869e3261e9f213f4b56d03d4ca70..b303e71da3daaf4c66b61392634a8d9315dfe281 100644
+GIT binary patch
+delta 62
+zcmZ3toN?W9#tCsEDMseTW{D=rrYQ!NDP}2#W~NCd6Yt1xoG4?4Rc`Y^v$rw;fkYHm
+
+delta 62
+zcmZ3toN?W9#tCsEi3VmyM&_2rhDqiICdLK^hK8mo6Yt1xoG4?4Rc`Y^v$rw;Puvo!
+
+diff --git a/dist/storaged/storage.css b/dist/storaged/storage.css
+index f76c5912c7187a41759ef40b1fa255eaecc582f0..6f14cd053b222df0a304ada584578eaa1f466a18 100644
+GIT binary patch
+delta 126
+zcmdo0fN}o=#tAc+jEpwUYG!0hGX%lS%1jb4_GCw9IjHdDROWCPGl5HN@(pGUWNsV_
+z=Vn!w<IHR+scFV(X`4T>r?X9-Aj~@1F<nYPK_NLmC%?!_LD|5-!Xi0!a|hq{L;$}$
+BChq_M
+
+delta 124
+zcmdo0fN}o=#tAc+j14x<YG!0h1%u7XOcIQ&VCG~)c6q4i<W%Nx7&C!OZ1N3e4P<T{
+z3+HB4mgCHm`DM8_e`8N(V>KzLu;!ZVm@XxtppcxOlV4<|plobxo|t65xr1+eA^<zZ
+BC^-NC
+
+diff --git a/dist/storaged/storage.css.map b/dist/storaged/storage.css.map
+index c2d90f887c8a703bf449cdc81878ef97544d6e52..ccc12ac0582e0cb39631d5dbe1175e3f11a56510 100644
+GIT binary patch
+delta 113
+zcmaD8`6hD1B2FeFqs>b=r!%sp8G_(uM{ZR{b_m;g@;M$ksQBcGJkhLR;mHPE5|aaX
+vSts-Hsv<--2k?GpW=ly;Gfqp}>?^o}jnR1WH*qaC0|N_-<kZb-630XU+^-@;
+
+delta 116
+zcmaD8`6hD1BF@Q=xFk03;%sDOO9g|?j@+t@>=3r~<a0c7Q1QtVd7@!VLoV^j0lch}
+r`FK^4gf<88erIM&GX=rTzJe>*7)>UB6W3xhHa1U8GT*EwaZCgNXtpMK
+
+diff --git a/dist/storaged/storage.min.js.map b/dist/storaged/storage.min.js.map
+index f977e662dd2798cd50396fd77bda66d1bbd78f0d..29a3a9a25cd72c764017164bd31c449e006c5000 100644
+GIT binary patch
+delta 138
+zcmezVJoNkX&<W8ZmT5`JNoFY)CPs#amS%~ThRLQzlNnhQ8v9%O8C(0ATKkz>`&nB1
+zSzG(rTKm~s`#D<sIa~X=TKl=T_VcXxfYpHQ7gq?HFt^u#;Q?Y^Am#&NejpYAVnHAl
+N0%GCq^<P9P>H!=<Hwgd$
+
+delta 138
+zcmezVJoNkX&<W8ZX6C8Jh6d)wmT4BrMrmorh8D(VlNnhQ8v9%O8C(0ATKkz>`&nB1
+zSzG(rTKm~s`#D<sIa~X=TKl=T_VcXxfYpHQ7gq?HFt^u#;Q?Y^Am#&NejpYAVnHAl
+N0%GCq^<P9P>H*lfHd_Dy
+
+diff --git a/dist/storaged/test-util.min.js.map b/dist/storaged/test-util.min.js.map
+index 787968a95c5f65e3ec31771cf77729fb598f9ef5..aa1a4efa78fd6ed52788887e3d6e6436af77e7f5 100644
+GIT binary patch
+delta 91
+zcmX>yOYF!ju?ew~mT5`JNoFY)CPs#amS%~ThRLQz_U4Heh7;e)HBM=r!q_^6Y3mf`
+cMX@5-RBk_~&BDgq9*_vaEZYMTS-)rl0Eu=T`~Uy|
+
+delta 91
+zcmX>yOYF!ju?ew~X6C8Jh6d)wmT4BrMrmorh8D(V_GT6q#uMMlHBM=r!q_^6Y3mf`
+cMX@5-RBk_~&BDgq9*_vaEZYMTS-)rl093ghCIA2c
+
+diff --git a/dist/subscriptions/subscriptions.css b/dist/subscriptions/subscriptions.css
+index 8ebd5b3fe3decd223967d4b52062825ac5a74d47..9cc5822af9c1c3ab4ab7daf30522d01d3da19d68 100644
+GIT binary patch
+delta 116
+zcmaFR#`vI(aRZ+KlabM80fA;l_B2Bfw4Us*A~ku7;9oWffAR`3IT-V{P&ka)s3kQy
+uNLU5ImESyD_&76LN@|*MTH59e@pLvu<H;9fHP{RcEG&{!H~*7OQUw5IEF|Ut
+
+delta 112
+zcmaFR#`vI(aRZ+Kld-{O0fA;l_Ea#ip6st8HF=BRUsf=8@^UeGHi*pR+d|<mW}}wW
+s<RD=c1Xq6ZY~ka~ljkdNY|au-Wn(m%d_h)&&DhvHG0A-MKiMQz0F*~2q5uE@
+
+diff --git a/dist/subscriptions/subscriptions.css.map b/dist/subscriptions/subscriptions.css.map
+index 7fed13415d3c2bcfba4cca6b68e08b48f998cc8b..9f0f6f30eb5b0944e2076423be82845ce12595d8 100644
+GIT binary patch
+delta 117
+zcmcZ}eLZ?ZFBg-M(dK@x>5S}Yh9GD?IbK#~vnLM+BO63u@&rwJ7_){q8pfQ!D>L~g
+uuPPFEvjg8JX10{nG~=|i%@#r{*d{k9a7=z7q0DArU}2G*x>->2m<RxiE+n`B
+
+delta 106
+zcmcZ}eLZ?ZFBg-s!RCIh>5S~DU|>BtURGwaCl3cBGmt;IS5p;C*YHNOK@?1$z$-KP
+qC$B0Jce4ZEC+5i)q&YWR3oT`1G@1NRLW|AV*gP@Ge6yhBF%bZz!6Tml
+
+diff --git a/dist/subscriptions/subscriptions.min.js.map b/dist/subscriptions/subscriptions.min.js.map
+index b589eb188c8af8e9e0c97dd4093e48116c75baef..644cfaa4df9e0007f776d19a9e44069fc6f5cd25 100644
+GIT binary patch
+delta 86
+zcmaF)L-gej(FtiHrm4os$>x@+$>wH8mPtt#W=R$%lX)4Hr{Ak$W}oQB*SM*56JzTp
+YrmdTpt+KJIZp&eA%VF7;!<s1o08P^!F#rGn
+
+delta 86
+zcmaF)L-gej(FtiHmIjF_Nr{OmmMNym<|*chX~rfNlX)4Hr{Ak$W}oQB*SM*56JzTp
+YrmdTpt+KJIZp&eA%VF7;!<s1o0DFBNF#rGn
+
+diff --git a/dist/systemd/logs.min.js.map b/dist/systemd/logs.min.js.map
+index 5d9c71f89c179abb3329b213670cdc4cb067d476..973d1c5e36f451602bae898a89f8b9209c6b6190 100644
+GIT binary patch
+delta 65
+zcmZqL%+a)&V?u;*l7+EFnyHy(l7*3BqG^g@s-?l?jf|p=4O<%+Pdj3h-X7<~sB#?u
+Duuv3(
+
+delta 65
+zcmZqL%+a)&V?u<mWtx#?in*a-vPE)|rBRAuqGihDjf|p=4O<%+Pdj3h-X7<~sB#?u
+D#2ytx
+
+diff --git a/dist/systemd/services.min.js.map b/dist/systemd/services.min.js.map
+index 44671194412080c8df4b69c33143312fc492de63..5980760db41770833b914eb5df2f607276ca1e47 100644
+GIT binary patch
+delta 143
+zcmeyjJmTN-hzT(gNfyQyX{KhDNft(iiKZ!rsg?%z24<#-jU}xmjIAY1ttHH@B`mEa
+ztgR(%ttITOB^<3KoUJ8XttH&8B|KY8cn#Qvv6wO4k%L#H{WLo-5c2^sKM)H5u^<o&
+S0kJR;gXBfGpJo>`<^cd?G%id4
+
+delta 143
+zcmeyjJmTN-hzT(gmT5+oDdvWT$ri~;mPRRtiIyq$Nl9iFjU}xmjIAY1ttHH@B`mEa
+ztgR(%ttITOB^<3KoUJ8XttH&8B|KY8cn#Qvv6wO4k%L#H{WLo-5c2^sKM)H5u^<o&
+S0kJR;gXBfGpJo>`<^ce_`!7NO
+
+diff --git a/dist/systemd/system.min.js.map b/dist/systemd/system.min.js.map
+index 3efdcec6f42574d0a1fa81638e9fe23166c842dd..3f8d1b00808a47c2b3e45cdc4648550b3d0ff60d 100644
+GIT binary patch
+delta 107
+zcmZpkW7RyzYC@Dml7+EFnyHy(l7*3BqG^g@s-=OwfthJyV^M1nV`~vpYY}s65ld?k
+oYiki(YZ3d_B914Qg|TRA&%D9`#GF9P1;pGy%(Ff73h%6)0C_Ja9RL6T
+
+delta 107
+zcmZpkW7RyzYC@ERWtx#?in*a-vPE)|rBRAuqGgJGQj(cPV^M1nV`~vpYY}s65ld?k
+oYiki(YZ3d_B914Qg|TRA&%D9`#GF9P1;pGy%(Ff73h%6)0JQ!m6951J
+
+diff --git a/dist/systemd/terminal.min.js.map b/dist/systemd/terminal.min.js.map
+index d7924f3a7c8d94d59bde346d91f143aee4f27108..24526ca0af42e5692a0e635968bd97524195862d 100644
+GIT binary patch
+delta 90
+zcmZ3pOLfgI)d?{YNfyQyX{KhDNft(iiKZ!rsg?%z24<#-jU}xmjIAY1ttHH@B`jM@
+bST%MDV^Q0_eithcvjH*t_Vv3sY8L?jPTU`l
+
+delta 90
+zcmZ3pOLfgI)d?{YmT5+oDdvWT$ri~;mPRRtiIyq$Nl9iFjU}xmjIAY1ttHH@B`jM@
+bST%MDV^Q0_eithcvjH*t_Vv3sY8L?jeYGHk
+
+diff --git a/dist/users/users.min.js.map b/dist/users/users.min.js.map
+index 33fee475522cd992b7fb4d8beada7b154ca80bde..f8035285ace9180c9326232b0adb3de58d91385f 100644
+GIT binary patch
+delta 86
+zcmaF$Ui{U2@d;rfMkc8yhGxdbmKMpziI$e;iAko0lM5N88(Ujj8CzSKwze|!uEeTp
+Wy5n3{k@j6HnSq#P`>vI&27Unh867bI
+
+delta 86
+zcmaF$Ui{U2@d;rfhDIh9W@bqiMrIa9#uiCNCgzsLlM5N88(Ujj8CzSKwze|!uEeTp
+Wy5n3{k@j6HnSq#P`>vI&27Um_7aSh|
+
+diff --git a/pkg/lib/variables.less b/pkg/lib/variables.less
+index 61a4e9c..3e9eae6 100644
+--- a/pkg/lib/variables.less
++++ b/pkg/lib/variables.less
+@@ -1,5 +1,5 @@
+-@import (less) "../../bower_components/patternfly/less/variables.less";
+ @import (less) "../../bower_components/bootstrap/less/variables.less";
++@import (less) "../../bower_components/patternfly/less/variables.less";
+ 
+ @metadata-color: #888;
+
+diff --git a/dist/dashboard/Makefile.deps b/dist/dashboard/Makefile.deps
+index 47aab91efbec162a0a56b8b3876a55e074fa8079..f3643311037dfc011816f53fcc99d08691b6e87d 100644
+GIT binary patch
+delta 49
+zcmdliwOML{p;}03s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#_&5l
+E08Tj#5dZ)H
+
+delta 49
+zcmdliwOML{p_*@go`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wzrzCn
+DPs<H3
+
+diff --git a/dist/docker/Makefile.deps b/dist/docker/Makefile.deps
+index 39ee3b4872f7a572e7858bb5e5f16cfae854e272..fe1bcd3428edea26056ab72c394a107f1433c95a 100644
+GIT binary patch
+delta 49
+zcmaE^`CM~?o?1w0s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#*oP(
+E0A?f&Pyhe`
+
+delta 49
+zcmaE^`CM~?o|<odo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wnJfYT
+DXSNM*
+
+diff --git a/dist/kdump/Makefile.deps b/dist/kdump/Makefile.deps
+index b3491ad0461c3338c6f1be3d1bb72dbc7d1d97e9..676808ae333835e7aac8c4f31f0a05613ea44df8 100644
+GIT binary patch
+delta 49
+zcmZ1^yGV9|u3AWGs)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#$bOw
+E07oATVgLXD
+
+delta 49
+zcmZ1^yGV9|u9|Oto`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8w_U8it
+DNU;oo
+
+diff --git a/dist/kubernetes/Makefile.deps b/dist/kubernetes/Makefile.deps
+index 35bb6cbf9e58b3ae493686ada5ae3006bd9f3580..b0c6b52798b83387aaf260e8ab6b4f40b41709de 100644
+GIT binary patch
+delta 51
+zcmaERkn!z7#tBAhA*HDbZmCHMh9(L|28QMeMn+bK237_p3hurk+6IOO1_~O^t|1#E
+HrX~OYrmGI*
+
+delta 51
+zcmaERkn!z7#tBAhzWI3yZmCHM24)II28QMehL%<)=2k|g3hurk+6F+Npb;A4yfI>G
+F0syEz4+8)I
+
+diff --git a/dist/machines/Makefile.deps b/dist/machines/Makefile.deps
+index 35af740776ca5becd40f400cfceb6eb01616b6ed..c9c5ca75ebe24f5bf46b7ee23e37d631af55f5a3 100644
+GIT binary patch
+delta 49
+zcmew;@lj%efm%pus)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#xQ9f
+E0Amac#sB~S
+
+delta 49
+zcmew;@lj%eftqiAo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wljZ>c
+DWS$J=
+
+diff --git a/dist/networkmanager/Makefile.deps b/dist/networkmanager/Makefile.deps
+index c3fec9a3e73317ab94f73970eddeb0cdd4018936..4eb885deb239ecda94c24b2167b25616003b38f8 100644
+GIT binary patch
+delta 49
+zcmbQMFjrxMnOaC`s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#+ZZr
+E07&Hw;{X5v
+
+delta 49
+zcmbQMFjrxMnVN5Yo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$AGImizH
+DN_Pzc
+
+diff --git a/dist/ostree/Makefile.deps b/dist/ostree/Makefile.deps
+index 6e2950c7e0e3de5ff20de420cc8026a5f9275bed..e43f4d7bf8856aef8d0c61a03ef610cd58e01efc 100644
+GIT binary patch
+delta 49
+zcmaDT`A~9#o?1w0s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#*khf
+E0A276761SM
+
+delta 49
+zcmaDT`A~9#o|<odo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8w>E!_c
+DUxE!a
+
+diff --git a/dist/playground/Makefile.deps b/dist/playground/Makefile.deps
+index 6ef1d2c706d88d81d8b033655ddfc20170bbb464..67e1d192ecdac4ef5d2d5a6535fc1edef5d94c18 100644
+GIT binary patch
+delta 49
+zcmbQ@I>mK@ky=P;s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#t0iF
+E08wZRp#T5?
+
+delta 49
+zcmbQ@I>mK@k(zIQo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$AGuu%d4
+DQu++Q
+
+diff --git a/dist/realmd/Makefile.deps b/dist/realmd/Makefile.deps
+index b36e4cac254a9c26f1ff3cc36646fc58962eae88..a403d09f7666dc7cedbec486b484e5e39a669f16 100644
+GIT binary patch
+delta 49
+zcmaFC^@3}Ho?1w0s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#t;!!
+E09q9ch5!Hn
+
+delta 49
+zcmaFC^@3}Ho|<odo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8w5n%-Y
+DTc-@A
+
+diff --git a/dist/selinux/Makefile.deps b/dist/selinux/Makefile.deps
+index 39df27486e61bae2c1342a7f44fd88e15c3b9acb..ce86875ff789723746fbde8c8cb7dfa0d428c9eb 100644
+GIT binary patch
+delta 49
+zcmX>sa#&=7zFJ6Ws)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#?W`1
+E08z*dFaQ7m
+
+delta 49
+zcmX>sa#&=7zM5}-o`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wea8s^
+DQ(6sA
+
+diff --git a/dist/shell/Makefile.deps b/dist/shell/Makefile.deps
+index 421fce2b1fb8ffcc7f8a0351d73d3beb361c2665..05937d4230327a31dfa66133aba91a256330b2b4 100644
+GIT binary patch
+delta 49
+zcmX@0bwF!^u3AWGs)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#^ARi
+E09a=YTmS$7
+
+delta 49
+zcmX@0bwF!^u9|Oto`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wek%e1
+DS@{in
+
+diff --git a/dist/sosreport/Makefile.deps b/dist/sosreport/Makefile.deps
+index 66a2417a72713bdea223e0931da8b86457b1b07c..613447fb2f8ad5a2d5c4b4661d21a4cf59cdb3c0 100644
+GIT binary patch
+delta 49
+zcmbOzG*M`Rp;}03s)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#_(Mn
+E06swsmjD0&
+
+delta 49
+zcmbOzG*M`Rp_*@go`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8w-^Bp{
+DKhq4h
+
+diff --git a/dist/storaged/Makefile.deps b/dist/storaged/Makefile.deps
+index 9e1afc7be4fd0e560dff18f7fdb2d698302ee848..db787f347c0aa4acf60b8661ab0e6802d9d07954 100644
+GIT binary patch
+delta 49
+zcmaE?`&f5^fm%pus)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#;{&7
+E0A_FvPyhe`
+
+delta 49
+zcmaE?`&f5^ftqiAo`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8w>lFh4
+DXaWsy
+
+diff --git a/dist/subscriptions/Makefile.deps b/dist/subscriptions/Makefile.deps
+index 15d42c12e99eaf8d181a8d67da567198fb59af52..75311d5b96cb726f026880529c6e289daa8cdef0 100644
+GIT binary patch
+delta 49
+zcmeB_=#-dXsuoh3s^FHIq+n>GU}Ruuu3%(jWoTe!V4~pe8=`GsXkehA;p`f+F?t<0
+E06rWHk^lez
+
+delta 49
+zcmeB_=#-dXs^*)Yr{I>Fq+npCU}Ruuu3%_sWnyk+WUAoq8=`Fh1PU6VA<i44*Kq>?
+DKdub1
+
+diff --git a/dist/systemd/Makefile.deps b/dist/systemd/Makefile.deps
+index a79c2cb7fa466bad489ddc119dea571aa7cda5ee..b484b88ec69b899a9bb084bbe508942d0a8d5cc2 100644
+GIT binary patch
+delta 49
+zcmX@1dO~%AzFJ6Ws)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#?WFR
+E09g49>Hq)$
+
+delta 49
+zcmX@1dO~%AzM5}-o`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wEfxX*
+DT8j+{
+
+diff --git a/dist/tuned/Makefile.deps b/dist/tuned/Makefile.deps
+index 1e57209c2f9b95281c00407f468769c09df87a95..a2764697eeade2d53feaf2dd99f758739c4af0c5 100644
+GIT binary patch
+delta 49
+zcmdnMw}Eehu3AWGs)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#^Aeb
+E07vl*<^TWy
+
+delta 49
+zcmdnMw}Eehu9|Oto`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8wzRLyx
+DNrMdq
+
+diff --git a/dist/tuned/performance.min.js.map b/dist/tuned/performance.min.js.map
+index 5a6e80a956cf2854dc71e461a16b0a23c343351c..551d5234fd9781c5a1f1cebeaa51c00a6e387eef 100644
+GIT binary patch
+delta 75
+zcmZ3#QgHoB!3i-U=7vd@$rdRF<`%}uW)=n}CZ-0KjRma*j9Uws&Me0&J^i8}i%5IQ
+N3a0HTE1134005D#7y$qP
+
+delta 75
+zcmZ3#QgHoB!3i-UhDpY0sfKCh24?2Q$!Uoe$p)5bjRma*j9Uws&Me0&J^i8}i%5IQ
+N3a0HTE1134007j%8PNa$
+
+diff --git a/dist/users/Makefile.deps b/dist/users/Makefile.deps
+index 713aa42d3a85e61b3acd358c59190e5eac76a3a0..2fd3d24f3e6bf6cf4dcfaacce08d7b430412697b 100644
+GIT binary patch
+delta 49
+zcmaDL@IYXKu3AWGs)Ac;l7gX$f{}rtxq^|Am7#%^fr)~<Z-};mp@D&dhO=wP#$a9!
+E09g+Vd;kCd
+
+delta 49
+zcmaDL@IYXKu9|Oto`PFyl7fMmf{}rtxq_jkm5I5Pk*R{aZ-}-55GZJbhB$8w=H&nY
+DTA>V^
+
+-- 
+2.9.3
