@@ -4,16 +4,19 @@
 #
 
 %define branding auto
-%define rev 1
+%define rev 3
 
 # earliest base that the subpackages work on
 %define required_base 122
 
-#%if 0%{?centos}
-#%define rhel 0
-#%endif
+%if 0%{?centos}
+%define rhel 0
+%endif
 
 %define _hardened_build 1
+
+# define to build the dashboard
+%define build_dashboard 1
 
 %define libssh_version 0.7.1
 %if 0%{?fedora} > 0 && 0%{?fedora} < 22
@@ -26,7 +29,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        126
+Version:        131
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -35,14 +38,21 @@ Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
+Patch1:		0001-Fix-size-of-list-heading.patch
+Patch2:		0002-Fix-button-tooltips.patch
+Patch3:		0003-Make-basic-selinux-functionality-available-without-s.patch
+
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
 BuildRequires: pkgconfig(polkit-agent-1) >= 0.105
 BuildRequires: pam-devel
 
 BuildRequires: autoconf automake
+BuildRequires: /usr/bin/python
 BuildRequires: intltool
+%if %{defined build_dashboard}
 BuildRequires: libssh-devel >= %{libssh_version}
+%endif
 BuildRequires: openssl-devel
 BuildRequires: zlib-devel
 BuildRequires: krb5-devel
@@ -68,7 +78,10 @@ BuildRequires: xmlto
 
 Requires: %{name}-bridge = %{version}-%{release}
 Requires: %{name}-ws = %{version}-%{release}
-Requires: %{name}-shell = %{version}-%{release}
+%if %{defined build_dashboard}
+Requires: %{name}-dashboard = %{version}-%{release}
+%endif
+Requires: %{name}-system = %{version}-%{release}
 
 # Optional components (for f24 we use soft deps)
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
@@ -91,49 +104,19 @@ Requires: %{name}-docker = %{version}-%{release}
 
 %endif
 
-
 %description
 Cockpit runs in a browser and can manage your network of GNU/Linux
 machines.
 
-%package bridge
-Summary: Cockpit bridge server-side component
-Obsoletes: %{name}-daemon < 0.48-2
-Requires: polkit
-
-%description bridge
-The Cockpit bridge component installed server side and runs commands on the
-system on behalf of the web based user interface.
-
-%package doc
-Summary: Cockpit deployment and developer guide
-
-%description doc
-The Cockpit Deployment and Developer Guide shows sysadmins how to
-deploy Cockpit on their machines as well as helps developers who want to
-embed or extend Cockpit.
-
-%package pcp
-Summary: Cockpit PCP integration
-Requires: %{name}-bridge = %{version}-%{release}
-Requires: pcp
-
-%description pcp
-Cockpit support for reading PCP metrics and loading PCP archives.
-
-%package ws
-Summary: Cockpit Web Service
-Requires: glib-networking
-Requires: openssl
-Requires: glib2 >= 2.37.4
-Requires: libssh >= %{libssh_version}
-Obsoletes: cockpit-selinux-policy <= 0.83
-Requires(post): systemd
-Requires(preun): systemd
-Requires(postun): systemd
-
-%description ws
-The Cockpit Web Service listens on the network, and authenticates users.
+%files
+%{_docdir}/%{name}/AUTHORS
+%{_docdir}/%{name}/COPYING
+%{_docdir}/%{name}/README.md
+%dir %{_datadir}/%{name}
+%{_datadir}/appdata/cockpit.appdata.xml
+%{_datadir}/applications/cockpit.desktop
+%{_datadir}/pixmaps/cockpit.png
+%doc %{_mandir}/man1/cockpit.1.gz
 
 %prep
 %setup -q
@@ -146,12 +129,9 @@ git add -f . && git commit -a -q -m "Base"
 echo "" | git am --whitespace=nowarn %{patches}
 rm -rf .git
 
-# HACK: Upstream fix needed for updating Makefile-*.dep any time its rebuilt
-touch -c Makefile-*.deps
-
 %build
 exec 2>&1
-%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t %{?rhel:--without-storaged-iscsi-sessions}
+%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t %{?rhel:--without-storaged-iscsi-sessions} %{!?build_dashboard:--disable-ssh}
 make -j4 %{?extra_flags} all
 
 %check
@@ -179,23 +159,31 @@ echo '{ "linguas": null, "machine-limit": 5 }' > %{buildroot}%{_datadir}/%{name}
 echo '%dir %{_datadir}/%{name}/base1' > base.list
 find %{buildroot}%{_datadir}/%{name}/base1 -type f >> base.list
 
-echo '%dir %{_datadir}/%{name}/dashboard' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/dashboard -type f >> shell.list
+%if %{defined build_dashboard}
+echo '%dir %{_datadir}/%{name}/dashboard' >> dashboard.list
+find %{buildroot}%{_datadir}/%{name}/dashboard -type f >> dashboard.list
+%else
+rm -rf %{buildroot}/%{_datadir}/%{name}/dashboard
+touch dashboard.list
+%endif
 
-echo '%dir %{_datadir}/%{name}/realmd' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/realmd -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/realmd' >> system.list
+find %{buildroot}%{_datadir}/%{name}/realmd -type f >> system.list
 
-echo '%dir %{_datadir}/%{name}/tuned' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/tuned -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/tuned' >> system.list
+find %{buildroot}%{_datadir}/%{name}/tuned -type f >> system.list
 
-echo '%dir %{_datadir}/%{name}/shell' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/shell -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/shell' >> system.list
+find %{buildroot}%{_datadir}/%{name}/shell -type f >> system.list
 
-echo '%dir %{_datadir}/%{name}/systemd' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/systemd -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/systemd' >> system.list
+find %{buildroot}%{_datadir}/%{name}/systemd -type f >> system.list
 
-echo '%dir %{_datadir}/%{name}/users' >> shell.list
-find %{buildroot}%{_datadir}/%{name}/users -type f >> shell.list
+echo '%dir %{_datadir}/%{name}/users' >> system.list
+find %{buildroot}%{_datadir}/%{name}/users -type f >> system.list
+
+echo '%dir %{_datadir}/%{name}/kdump' >> kdump.list
+find %{buildroot}%{_datadir}/%{name}/kdump -type f >> kdump.list
 
 echo '%dir %{_datadir}/%{name}/sosreport' > sosreport.list
 find %{buildroot}%{_datadir}/%{name}/sosreport -type f >> sosreport.list
@@ -253,9 +241,9 @@ sed -i '/\.map\(\.gz\)\?$/d' *.list
 tar -C %{buildroot}/usr/src/debug -cf - . | tar -C %{buildroot} -xf -
 rm -rf %{buildroot}/usr/src/debug
 
-# On RHEL subscriptions, networkmanager, selinux, and sosreport are part of the shell package
+# On RHEL kdump, subscriptions, networkmanager, selinux, and sosreport are part of the system package
 %if 0%{?rhel}
-cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.list
+cat kdump.list subscriptions.list sosreport.list networkmanager.list selinux.list >> system.list
 %endif
 
 %find_lang %{name}
@@ -272,15 +260,18 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
    cat debug.partial >> %{_builddir}/%{?buildsubdir}/debugfiles.list \
 %{nil}
 
-%files
-%{_docdir}/%{name}/AUTHORS
-%{_docdir}/%{name}/COPYING
-%{_docdir}/%{name}/README.md
-%dir %{_datadir}/%{name}
-%{_datadir}/appdata/cockpit.appdata.xml
-%{_datadir}/applications/cockpit.desktop
-%{_datadir}/pixmaps/cockpit.png
-%doc %{_mandir}/man1/cockpit.1.gz
+# -------------------------------------------------------------------------------
+# Sub-packages
+
+%package bridge
+Summary: Cockpit bridge server-side component
+Obsoletes: %{name}-daemon < 0.48-2
+Requires: glib-networking
+Requires: polkit
+
+%description bridge
+The Cockpit bridge component installed server side and runs commands on the
+system on behalf of the web based user interface.
 
 %files bridge -f base.list
 %{_datadir}/%{name}/base1/bundle.min.js.gz
@@ -289,11 +280,55 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
 %attr(4755, -, -) %{_libexecdir}/cockpit-polkit
 %{_libdir}/security/pam_reauthorize.so
 
+%package doc
+Summary: Cockpit deployment and developer guide
+
+%description doc
+The Cockpit Deployment and Developer Guide shows sysadmins how to
+deploy Cockpit on their machines as well as helps developers who want to
+embed or extend Cockpit.
+
 %files doc
 %exclude %{_docdir}/%{name}/AUTHORS
 %exclude %{_docdir}/%{name}/COPYING
 %exclude %{_docdir}/%{name}/README.md
 %{_docdir}/%{name}
+
+%package machines
+Summary: Cockpit user interface for virtual machines
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-system >= %{required_base}
+Requires: libvirt
+Requires: libvirt-client
+
+%description machines
+The Cockpit components for managing virtual machines.
+
+%files machines -f machines.list
+
+%package ostree
+Summary: Cockpit user interface for rpm-ostree
+# Requires: Uses new translations functionality
+Requires: %{name}-bridge > 124
+Requires: %{name}-system > 124
+%if 0%{?fedora} > 0 && 0%{?fedora} < 24
+Requires: rpm-ostree >= 2015.10-1
+%else
+Requires: /usr/libexec/rpm-ostreed
+%endif
+
+%description ostree
+The Cockpit components for managing software updates for ostree based systems.
+
+%files ostree -f ostree.list
+
+%package pcp
+Summary: Cockpit PCP integration
+Requires: %{name}-bridge = %{version}-%{release}
+Requires: pcp
+
+%description pcp
+Cockpit support for reading PCP metrics and loading PCP archives.
 
 %files pcp
 %{_libexecdir}/cockpit-pcp
@@ -305,69 +340,24 @@ cat subscriptions.list sosreport.list networkmanager.list selinux.list >> shell.
 # be out of sync with reality.
 /usr/share/pcp/lib/pmlogger condrestart
 
-%files ws -f %{name}.lang
-%doc %{_mandir}/man5/cockpit.conf.5.gz
-%doc %{_mandir}/man8/cockpit-ws.8.gz
-%doc %{_mandir}/man8/remotectl.8.gz
-%doc %{_mandir}/man8/pam_ssh_add.8.gz
-%config(noreplace) %{_sysconfdir}/%{name}
-%config(noreplace) %{_sysconfdir}/pam.d/cockpit
-%{_unitdir}/cockpit.service
-%{_unitdir}/cockpit.socket
-%{_prefix}/lib/firewalld/services/cockpit.xml
-%{_sbindir}/remotectl
-%{_libdir}/security/pam_ssh_add.so
-%{_libexecdir}/cockpit-ws
-%{_libexecdir}/cockpit-stub
+%if %{defined build_dashboard}
+%package dashboard
+Summary: Cockpit SSH remoting and dashboard
+Requires: libssh >= %{libssh_version}
+Requires: cockpit-ws = %{version}-%{release}
+Provides: cockpit-ssh = %{version}-%{release}
+
+%description dashboard
+Cockpit support for remoting to other servers, bastion hosts, and a basic dashboard
+
+%files dashboard -f dashboard.list
 %{_libexecdir}/cockpit-ssh
-%attr(4750, root, cockpit-ws) %{_libexecdir}/cockpit-session
-%attr(775, -, wheel) %{_localstatedir}/lib/%{name}
-%{_datadir}/%{name}/static
-%{_datadir}/%{name}/branding
 
-%pre ws
-getent group cockpit-ws >/dev/null || groupadd -r cockpit-ws
-getent passwd cockpit-ws >/dev/null || useradd -r -g cockpit-ws -d / -s /sbin/nologin -c "User for cockpit-ws" cockpit-ws
-
-%post ws
-%systemd_post cockpit.socket
-# firewalld only partially picks up changes to its services files without this
-test -f %{_bindir}/firewall-cmd && firewall-cmd --reload --quiet || true
+%post dashboard
 # HACK: Until policy changes make it downstream
 # https://bugzilla.redhat.com/show_bug.cgi?id=1381331
 test -f %{_bindir}/chcon && chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh
-%preun ws
-%systemd_preun cockpit.socket
-
-%postun ws
-%systemd_postun_with_restart cockpit.socket
-%systemd_postun_with_restart cockpit.service
-
-%package shell
-Summary: Cockpit Shell user interface package
-Requires: %{name}-bridge = %{version}-%{release}
-Requires: shadow-utils
-Requires: grep
-Requires: libpwquality
-Requires: /usr/bin/date
-%if 0%{?rhel}
-Provides: %{name}-subscriptions = %{version}-%{release}
-Requires: subscription-manager >= 1.13
-Provides: %{name}-networkmanager = %{version}-%{release}
-Requires: NetworkManager
-# Optional components (only when soft deps are supported)
-%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
-Recommends: NetworkManager-team
 %endif
-%endif
-Provides: %{name}-assets
-Obsoletes: %{name}-assets < 0.32
-BuildArch: noarch
-
-%description shell
-This package contains the Cockpit shell UI assets.
-
-%files shell -f shell.list
 
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
@@ -394,37 +384,106 @@ The Cockpit component for managing storage.  This package uses Storaged.
 
 %files storaged -f storaged.list
 
-%package ostree
-Summary: Cockpit user interface for rpm-ostree
-# Requires: Uses new translations functionality
-Requires: %{name}-bridge > 124
-Requires: %{name}-shell > 124
-%if 0%{?fedora} > 0 && 0%{?fedora} < 24
-Requires: rpm-ostree >= 2015.10-1
-%else
-Requires: /usr/libexec/rpm-ostreed
+%package system
+Summary: Cockpit admin interface package for configuring and troubleshooting a system
+BuildArch: noarch
+Requires: %{name}-bridge = %{version}-%{release}
+Requires: shadow-utils
+Requires: grep
+Requires: libpwquality
+Requires: /usr/bin/date
+Provides: %{name}-assets
+Obsoletes: %{name}-assets < 0.32
+Provides: %{name}-realmd = %{version}-%{release}
+Provides: %{name}-shell = %{version}-%{release}
+Obsoletes: %{name}-shell < 127
+Provides: %{name}-systemd = %{version}-%{release}
+Provides: %{name}-tuned = %{version}-%{release}
+Provides: %{name}-users = %{version}-%{release}
+%if 0%{?rhel}
+Provides: %{name}-networkmanager = %{version}-%{release}
+Requires: NetworkManager
+Provides: %{name}-kdump = %{version}-%{release}
+Requires: kexec-tools
+# Optional components (only when soft deps are supported)
+%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
+Recommends: NetworkManager-team
+%endif
+Provides: %{name}-selinux = %{version}-%{release}
+Provides: %{name}-sosreport = %{version}-%{release}
+Provides: %{name}-subscriptions = %{version}-%{release}
+Requires: subscription-manager >= 1.13
 %endif
 
-%description ostree
-The Cockpit components for managing software updates for ostree based systems.
+%description system
+This package contains the Cockpit shell and system configuration interfaces.
 
-%files ostree -f ostree.list
+%files system -f system.list
 
-%package machines
-Summary: Cockpit user interface for virtual machines
-Requires: %{name}-bridge >= %{required_base}
-Requires: %{name}-shell >= %{required_base}
-Requires: libvirt
-Requires: libvirt-client
+%package ws
+Summary: Cockpit Web Service
+Requires: glib-networking
+Requires: openssl
+Requires: glib2 >= 2.37.4
+Obsoletes: cockpit-selinux-policy <= 0.83
+Requires(post): systemd
+Requires(preun): systemd
+Requires(postun): systemd
 
-%description machines
-The Cockpit components for managing virtual machines.
+%description ws
+The Cockpit Web Service listens on the network, and authenticates users.
 
-%files machines -f machines.list
+%files ws -f %{name}.lang
+%doc %{_mandir}/man5/cockpit.conf.5.gz
+%doc %{_mandir}/man8/cockpit-ws.8.gz
+%doc %{_mandir}/man8/remotectl.8.gz
+%doc %{_mandir}/man8/pam_ssh_add.8.gz
+%config(noreplace) %{_sysconfdir}/%{name}
+%config(noreplace) %{_sysconfdir}/pam.d/cockpit
+%{_unitdir}/cockpit.service
+%{_unitdir}/cockpit.socket
+%{_prefix}/lib/firewalld/services/cockpit.xml
+%{_sbindir}/remotectl
+%{_libdir}/security/pam_ssh_add.so
+%{_libexecdir}/cockpit-ws
+%{_libexecdir}/cockpit-stub
+%attr(4750, root, cockpit-ws) %{_libexecdir}/cockpit-session
+%attr(775, -, wheel) %{_localstatedir}/lib/%{name}
+%{_datadir}/%{name}/static
+%{_datadir}/%{name}/branding
 
-# Conditionally built packages below
+%pre ws
+getent group cockpit-ws >/dev/null || groupadd -r cockpit-ws
+getent passwd cockpit-ws >/dev/null || useradd -r -g cockpit-ws -d / -s /sbin/nologin -c "User for cockpit-ws" cockpit-ws
+
+%post ws
+%systemd_post cockpit.socket
+# firewalld only partially picks up changes to its services files without this
+test -f %{_bindir}/firewall-cmd && firewall-cmd --reload --quiet || true
+
+%preun ws
+%systemd_preun cockpit.socket
+
+%postun ws
+%systemd_postun_with_restart cockpit.socket
+%systemd_postun_with_restart cockpit.service
+
+# -------------------------------------------------------------------------------
+# Conditional Sub-packages
 
 %if 0%{?rhel} == 0
+
+%package kdump
+Summary: Cockpit user interface for kernel crash dumping
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-shell >= %{required_base}
+Requires: kexec-tools
+BuildArch: noarch
+
+%description kdump
+The Cockpit component for configuring kernel crash dumping.
+
+%files kdump -f kdump.list
 
 %package sosreport
 Summary: Cockpit user interface for diagnostic reports
@@ -540,14 +599,30 @@ pulls in some necessary packages via dependencies.
 
 %files test-assets
 %{_datadir}/%{name}/playground
-%{_datadir}/cockpit-test-assets
+%{_prefix}/lib/cockpit-test-assets
 
 %endif
 
 %changelog
-* Mon Jan 23 2017 Johnny Hughes <johnny@centos.org> 126-1
-- CentOS Mods
- 
+* Tue Feb 14 2017 Dominik Perpeet <dperpeet@redhat.com> 131-3
+- Fix size of list heading rhbz#1422184
+- Fix button tooltips rhbz#1365372 rhbz#1412036
+- Make basic selinux functionality available without rhbz#1422181
+
+* Tue Feb 07 2017 Stef Walter <stefw@redhat.com> 131-2
+- Actually build cockpit-dashboard sub-package
+
+* Tue Feb 07 2017 Stef Walter <stefw@redhat.com> 131-1
+- Update to 131 release
+- Support for configuring kdump kernel crash dumping
+- Support for rebasing OSTrees and configuring OSTree remotes
+- Cockpit now respects /etc/shells and prevents login when user has an invalid shell
+- Add a 'LoginTo' option in cockpit.conf to toggle ability to login to other servers
+- Validate textual input on the Networking page properly
+
+* Tue Jan 24 2017 Dominik Perpeet <dperpeet@redhat.com> 129-1
+- Update to 129 release
+
 * Thu Dec 15 2016 Dominik Perpeet <dperpeet@redhat.com> 126-1
 - Update to 126 release
 - Show security scan information about containers
