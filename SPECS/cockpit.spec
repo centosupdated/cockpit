@@ -9,9 +9,9 @@
 # earliest base that the subpackages work on
 %define required_base 122
 
-%if 0%{?centos}
-%define rhel 0
-%endif
+#%if 0%{?centos}
+#%define rhel 0
+#%endif
 
 %define _hardened_build 1
 
@@ -604,6 +604,9 @@ pulls in some necessary packages via dependencies.
 %endif
 
 %changelog
+* Mon Mar  6 2017 Johnny Hughes <johnny@centos.org> 131-3
+- CentOS Mods
+
 * Tue Feb 14 2017 Dominik Perpeet <dperpeet@redhat.com> 131-3
 - Fix size of list heading rhbz#1422184
 - Fix button tooltips rhbz#1365372 rhbz#1412036
