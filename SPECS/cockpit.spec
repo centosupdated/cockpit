@@ -10,10 +10,6 @@
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
 
-%if 0%{?centos}
-%define rhel 0
-%endif
-
 %define _hardened_build 1
 
 # define to build the dashboard
@@ -198,12 +194,8 @@ echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
-%if 0%{?centos}
-rm -rf %{buildroot}%{_datadir}/%{name}/selinux
-%else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
-%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
@@ -590,6 +582,9 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %changelog
+* Fri Apr 14 2017 Johnny Hughes <johnny@centos.org> 135-4
+- CentOS Mods
+
 * Thu Mar 23 2017 Dominik Perpeet <dperpeet@redhat.com> 135-4
 - The cockpit package doesn't require the dashboard anymore
 - The dashboard package conflicts with older bridge and ws versions
