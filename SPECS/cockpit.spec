@@ -4,11 +4,15 @@
 #
 
 %define branding auto
-%define rev 4
+%define rev 5
 
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
+
+%if 0%{?centos}
+%define rhel 0
+%endif
 
 %define _hardened_build 1
 
@@ -26,7 +30,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        135
+Version:        138
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -35,7 +39,11 @@ Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
-Patch1:         0001-ws-Fix-invalid-pointer-check-in-cockpit-ws.patch
+Patch1:        0001-Fix-follow-up-issues-resulting-to-connections-betwee.patch
+Patch2:        0002-bridge-Fix-format-string-type-mismatch-on-some-archi.patch
+Patch3:        0003-build-Patch-Makefile.am-with-a-comment.patch
+Patch4:        0004-shell-Fix-forwarding-binary-data-for-child-frames.patch
+Patch5:        0005-dashboard-Fix-cockpit-version-dependency.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -113,7 +121,7 @@ if [ -n "%{patches}" ]; then
 	git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
 	git add -f . && git commit -a -q -m "Base" && git tag -a initial --message="initial"
 	git am --whitespace=nowarn %{patches}
-	touch -r $(git diff --name-only initial..HEAD) .git
+	touch -r $(git diff --name-only initial..HEAD) .git aclocal.m4
 	rm -rf .git
 fi
 
@@ -136,7 +144,7 @@ install -p -m 644 AUTHORS COPYING README.md %{buildroot}%{_docdir}/%{name}/
 
 # On RHEL we don't yet show options for changing language
 %if 0%{?rhel}
-echo '{ "linguas": null, "machine-limit": 5 }' > %{buildroot}%{_datadir}/%{name}/shell/override.json
+echo '{ "linguas": null }' > %{buildroot}%{_datadir}/%{name}/shell/override.json
 %endif
 
 # Build the package lists for resource packages
@@ -194,8 +202,12 @@ echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
+%if 0%{?centos}
+rm -rf %{buildroot}%{_datadir}/%{name}/selinux
+%else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
+%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
@@ -387,8 +399,9 @@ Requires: NetworkManager
 Provides: %{name}-kdump = %{version}-%{release}
 Requires: kexec-tools
 # Optional components (only when soft deps are supported)
-%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
+%if 0%{?rhel} >= 8
 Recommends: NetworkManager-team
+Recommends: setroubleshoot-server >= 3.3.3
 %endif
 Provides: %{name}-selinux = %{version}-%{release}
 Provides: %{name}-sosreport = %{version}-%{release}
@@ -531,7 +544,9 @@ The Cockpit component for managing networking.  This package uses NetworkManager
 Summary: Cockpit SELinux package
 Requires: %{name}-bridge >= %{required_base}
 Requires: %{name}-shell >= %{required_base}
-Requires: setroubleshoot-server >= 3.3.3
+%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
+Recommends: setroubleshoot-server >= 3.3.3
+%endif
 BuildArch: noarch
 
 %description selinux
@@ -582,8 +597,31 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %changelog
-* Fri Apr 14 2017 Johnny Hughes <johnny@centos.org> 135-4
-- CentOS Mods
+* Fri May 12 2017 Dominik Perpeet <dperpeet@redhat.com> 138-5
+- Fix forwarding binary data in the shell
+- Fix dashboard dependency
+
+* Fri May 05 2017 Dominik Perpeet <dperpeet@redhat.com> 138-4
+- Bump and rebuild on more architectures
+
+* Wed May 03 2017 Dominik Perpeet <dperpeet@redhat.com> 138-3
+- Fix issues with connections between multiple hosts
+- Fix format string type mismatch on some architectures
+
+* Tue May 02 2017 Dominik Perpeet <dperpeet@redhat.com> 138-2
+- Bump and rebuild with dashboard
+
+* Mon Apr 10 2017 Dominik Perpeet <dperpeet@redhat.com> 138-1
+- Update to 138 release
+- Simplify protocol that cockpit talks to session authentication processes
+
+* Fri Mar 31 2017 Dominik Perpeet <dperpeet@redhat.com> 137-1
+- Update to 137 release
+- Cockpit's web server understands and properly responds to HTTP HEAD requests
+
+* Mon Mar 27 2017 Dominik Perpeet <dperpeet@redhat.com> 136-1
+- Update to 136 release
+- Reorder menu items in a more logical way
 
 * Thu Mar 23 2017 Dominik Perpeet <dperpeet@redhat.com> 135-4
 - The cockpit package doesn't require the dashboard anymore
@@ -722,7 +760,7 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 - Compatible with docker 1.10
 - Limit concurrent authentication similar to sshd using 'MaxStartups' setting
 - Fixed up server disconnection UI
-- Navigation fixes 
+- Navigation fixes
 
 * Wed Feb 10 2016 Dominik Perpeet <dperpeet@redhat.com> - 0.93-3
 - Fix session path rhbz#1306145

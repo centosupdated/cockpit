@@ -1,0 +1,26 @@
+From 14faa38cbf80f1ede851df59824936b3267390e1 Mon Sep 17 00:00:00 2001
+From: Dominik Perpeet <dperpeet@redhat.com>
+Date: Thu, 11 May 2017 16:11:25 +0200
+Subject: [PATCH 5/5] dashboard: Fix cockpit version dependency
+
+The dashboard requires cockpit 138, not 138.x.
+---
+ pkg/dashboard/manifest.json.in | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/pkg/dashboard/manifest.json.in b/pkg/dashboard/manifest.json.in
+index 1ba5b34..4e739e3 100644
+--- a/pkg/dashboard/manifest.json.in
++++ b/pkg/dashboard/manifest.json.in
+@@ -1,7 +1,7 @@
+ {
+     "version": "@VERSION@",
+     "requires": {
+-	"cockpit": "138.x"
++        "cockpit": "138"
+     },
+ 
+     "dashboard": {
+-- 
+2.9.3
+
