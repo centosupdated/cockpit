@@ -4,7 +4,7 @@
 #
 
 %define branding auto
-%define rev 5
+%define rev 1
 
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
@@ -30,7 +30,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        138
+Version:        141
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -38,12 +38,6 @@ Source0:        cockpit-%{version}.tar.gz
 Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
-
-Patch1:        0001-Fix-follow-up-issues-resulting-to-connections-betwee.patch
-Patch2:        0002-bridge-Fix-format-string-type-mismatch-on-some-archi.patch
-Patch3:        0003-build-Patch-Makefile.am-with-a-comment.patch
-Patch4:        0004-shell-Fix-forwarding-binary-data-for-child-frames.patch
-Patch5:        0005-dashboard-Fix-cockpit-version-dependency.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -85,7 +79,7 @@ Requires: %{name}-system = %{version}-%{release}
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
 Recommends: %{name}-networkmanager = %{version}-%{release}
 Recommends: %{name}-storaged = %{version}-%{release}
-%ifarch x86_64 %{arm} aarch64 ppc64le
+%ifarch x86_64 %{arm} aarch64 ppc64le i686
 Recommends: %{name}-docker = %{version}-%{release}
 %endif
 Suggests: %{name}-pcp = %{version}-%{release}
@@ -121,7 +115,7 @@ if [ -n "%{patches}" ]; then
 	git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
 	git add -f . && git commit -a -q -m "Base" && git tag -a initial --message="initial"
 	git am --whitespace=nowarn %{patches}
-	touch -r $(git diff --name-only initial..HEAD) .git aclocal.m4
+	touch -r $(git diff --name-only initial..HEAD) .git
 	rm -rf .git
 fi
 
@@ -209,7 +203,7 @@ echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
 %endif
 
-%ifarch x86_64 %{arm} aarch64 ppc64le
+%ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
 find %{buildroot}%{_datadir}/%{name}/docker -type f >> docker.list
 %else
@@ -356,7 +350,7 @@ Cockpit support for remoting to other servers, bastion hosts, and a basic dashbo
 %post dashboard
 # HACK: Until policy changes make it downstream
 # https://bugzilla.redhat.com/show_bug.cgi?id=1381331
-test -f %{_bindir}/chcon && chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh
+chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh || true
 %endif
 
 %package storaged
@@ -557,13 +551,13 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 
 %endif
 
-%ifarch x86_64 %{arm} aarch64 ppc64le
+%ifarch x86_64 %{arm} aarch64 ppc64le s390x
 
 %package docker
 Summary: Cockpit user interface for Docker containers
 Requires: %{name}-bridge >= %{required_base}
 Requires: %{name}-shell >= %{required_base}
-Requires: docker >= 1.3.0
+Requires: /usr/bin/docker
 Requires: python
 
 %description docker
@@ -574,7 +568,7 @@ This package is not yet complete.
 
 %endif
 
-%ifarch aarch64 x86_64 ppc64le s390x
+%ifarch aarch64 x86_64 ppc64le i686 s390x
 
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
@@ -597,6 +591,23 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %changelog
+* Mon Jun 05 2017 Dominik Perpeet <dperpeet@redhat.com> 141-1
+- Update to 141 release
+- Allow users to change Docker container environment variables
+- Allow auth commands to store credentials for future challenges
+- Attempt to tear down used partitions when formatting disks
+- Show the correct known_hosts path on missing/mismatching host keys
+- Set HTML content type when serving login page, for better reverse proxy operation
+
+* Wed May 24 2017 Dominik Perpeet <dperpeet@redhat.com> 138-8
+- Rebuild for new dependencies
+
+* Wed May 17 2017 Dominik Perpeet <dperpeet@redhat.com> 138-7
+- Build cockpit-docker for s390x
+
+* Wed May 17 2017 Dominik Perpeet <dperpeet@redhat.com> 138-6
+- Fix ssh dependency
+
 * Fri May 12 2017 Dominik Perpeet <dperpeet@redhat.com> 138-5
 - Fix forwarding binary data in the shell
 - Fix dashboard dependency
