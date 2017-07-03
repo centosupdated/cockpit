@@ -10,9 +10,9 @@
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
 
-%if 0%{?centos}
-%define rhel 0
-%endif
+#%if 0%{?centos}
+#%define rhel 0
+#%endif
 
 %define _hardened_build 1
 
@@ -196,12 +196,12 @@ echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
-%if 0%{?centos}
-rm -rf %{buildroot}%{_datadir}/%{name}/selinux
-%else
+#%if 0%{?centos}
+#rm -rf %{buildroot}%{_datadir}/%{name}/selinux
+#%else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
-%endif
+#%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
@@ -591,6 +591,9 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %changelog
+* Mon Jul 03 2017 Johnny Hughes <johnny@centos.org> 141-1
+- CentOS Mods
+
 * Mon Jun 05 2017 Dominik Perpeet <dperpeet@redhat.com> 141-1
 - Update to 141 release
 - Allow users to change Docker container environment variables
