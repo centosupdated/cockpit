@@ -4,7 +4,7 @@
 #
 
 %define branding auto
-%define rev 1
+%define rev 3
 
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
@@ -38,6 +38,9 @@ Source0:        cockpit-%{version}.tar.gz
 Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
+
+Patch1:         0001-ssh-Hookup-channel-callbacks-before-spawning-the-bri.patch
+Patch2:         0002-dashboard-Reduce-dependency-to-cockpit-138.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -349,8 +352,23 @@ Cockpit support for remoting to other servers, bastion hosts, and a basic dashbo
 
 %post dashboard
 # HACK: Until policy changes make it downstream
-# https://bugzilla.redhat.com/show_bug.cgi?id=1381331
-chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh || true
+echo "Applying workaround for broken SELinux policy: https://bugzilla.redhat.com/show_bug.cgi?id=1381331" >&2
+if type semanage >/dev/null 2>&1; then
+    semanage fcontext -a %{_libexecdir}/cockpit-ssh -t cockpit_ws_exec_t || true
+    restorecon %{_libexecdir}/cockpit-ssh || true
+else
+    chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh || true
+fi
+%if 0%{?fedora} > 0 && 0%{?fedora} >= 26
+if type semodule >/dev/null 2>&1; then
+    tmp=$(mktemp -d)
+    echo 'module local 1.0; require { type cockpit_ws_exec_t; type cockpit_ws_t; class file execute_no_trans; } allow cockpit_ws_t cockpit_ws_exec_t:file execute_no_trans;' > "$tmp/local.te"
+    checkmodule -M -m -o "$tmp/local.mod" "$tmp/local.te"
+    semodule_package -o "$tmp/local.pp" -m "$tmp/local.mod"
+    semodule -i "$tmp/local.pp"
+    rm -rf "$tmp"
+fi
+%endif
 %endif
 
 %package storaged
@@ -591,6 +609,12 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %changelog
+* Thu Jun 29 2017 Dominik Perpeet <dperpeet@redhat.com> 141-3
+- Fix dashboard dependency rhbz#1466423
+
+* Mon Jun 05 2017 Dominik Perpeet <dperpeet@redhat.com> 141-2
+- Build on more architectures
+
 * Mon Jun 05 2017 Dominik Perpeet <dperpeet@redhat.com> 141-1
 - Update to 141 release
 - Allow users to change Docker container environment variables
