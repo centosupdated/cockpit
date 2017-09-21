@@ -3,8 +3,7 @@
 #  * wip 1
 #
 
-%define branding auto
-%define rev 4
+%define rev 1
 
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
@@ -30,7 +29,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        141
+Version:        148
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -38,9 +37,6 @@ Source0:        cockpit-%{version}.tar.gz
 Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
-
-Patch1:         0001-ssh-Hookup-channel-callbacks-before-spawning-the-bri.patch
-Patch2:         0002-dashboard-Reduce-dependency-to-cockpit-138.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -82,12 +78,14 @@ Requires: %{name}-system = %{version}-%{release}
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
 Recommends: %{name}-networkmanager = %{version}-%{release}
 Recommends: %{name}-storaged = %{version}-%{release}
-%ifarch x86_64 %{arm} aarch64 ppc64le i686
+%ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
 Recommends: %{name}-docker = %{version}-%{release}
 %endif
 Suggests: %{name}-pcp = %{version}-%{release}
 Suggests: %{name}-kubernetes = %{version}-%{release}
 Suggests: %{name}-selinux = %{version}-%{release}
+Suggests: %{name}-packagekit = %{version}-%{release}
+
 
 %endif
 
@@ -194,6 +192,9 @@ find %{buildroot}%{_datadir}/%{name}/networkmanager -type f >> networkmanager.li
 
 echo '%dir %{_datadir}/%{name}/ostree' > ostree.list
 find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
+
+echo '%dir %{_datadir}/%{name}/packagekit' >> packagekit.list
+find %{buildroot}%{_datadir}/%{name}/packagekit -type f >> packagekit.list
 
 echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
@@ -428,8 +429,8 @@ This package contains the Cockpit shell and system configuration interfaces.
 
 %package tests
 Summary: Tests for Cockpit
-Requires: %{name}-bridge >= %{version}-%{release}
-Requires: %{name}-system >= %{version}-%{release}
+Requires: %{name}-bridge >= 138
+Requires: %{name}-system >= 138
 Requires: openssh-clients
 Provides: %{name}-test-assets
 Obsoletes: %{name}-test-assets < 132
@@ -439,7 +440,7 @@ This package contains tests and files used while testing Cockpit.
 These files are not required for running Cockpit.
 
 %files tests
-%{_unitdir}/cockpit.service.d
+%config(noreplace) %{_sysconfdir}/cockpit/cockpit.conf
 %{_datadir}/%{name}/playground
 %{_prefix}/lib/cockpit-test-assets
 
@@ -608,7 +609,32 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %{_libexecdir}/cockpit-stub
 %endif
 
+%package packagekit
+Summary: Cockpit user interface for package updates
+Requires: %{name}-bridge >= %{required_base}
+Requires: PackageKit
+
+%description packagekit
+The Cockpit component for installing package updates, via PackageKit.
+
+%files packagekit -f packagekit.list
+
+
 %changelog
+* Fri Aug 04 2017 Martin Pitt <mpitt@redhat.com> 148-1
+- Update Cluster/Registry Image tags design to current Openshift Web Console
+- Delete Kubernetes session tokens on logout
+- Detect unregistered RHEL systems on Software Updates page
+
+* Thu Jul 27 2017 Dominik Perpeet <dperpeet@redhat.com> 147-1
+- Update to 147 release
+- Add "Software Updates" page for packages
+- Fix Kubernetes authentication when Kubernetes configured for RBAC
+- Add configuration of account locking and password expiry to Accounts page
+- Consistently ignore loopback traffic on all network load graphs
+- Add ABRT integration to the System page
+- Resize the terminal dynamically to use all available space
+
 * Thu Jun 29 2017 Dominik Perpeet <dperpeet@redhat.com> 141-4
 - Bump for rebuild on more architectures
 
