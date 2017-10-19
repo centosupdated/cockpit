@@ -1,7 +1,7 @@
-From 8255f51acce395605e21094c006613d718f0245d Mon Sep 17 00:00:00 2001
+From e8d970024dc53d9caa75819cc9ab8e7811bd0856 Mon Sep 17 00:00:00 2001
 From: petervo <petervo@redhat.com>
 Date: Tue, 6 Jun 2017 12:41:46 -0700
-Subject: [PATCH 08/16] po: Branch translations for rhel-7.4
+Subject: [PATCH 08/23] po: Branch translations for rhel-7.4
 
 Closes #6887
 Reviewed-by: Stef Walter <stefw@redhat.com>
@@ -22,5 +22,5 @@ index d6b0c34..3b27147 100644
    <project-type>gettext</project-type>
  </config>
 -- 
-2.9.4
+2.13.5
 

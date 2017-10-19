@@ -1,7 +1,7 @@
-From 422959ed18aa870ecc8c64ad6f43a3dc5dcdd80c Mon Sep 17 00:00:00 2001
+From a3ddc1c7865b128b6a2bf3aa22876b238b0fb445 Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Tue, 20 Jun 2017 22:35:41 +0200
-Subject: [PATCH 13/16] test: Update openshift tests to master
+Subject: [PATCH 13/23] test: Update openshift tests to master
 
 Closes #7025
 Reviewed-by: Stef Walter <stefw@redhat.com>
@@ -11,7 +11,7 @@ Reviewed-by: Stef Walter <stefw@redhat.com>
  2 files changed, 178 insertions(+), 12 deletions(-)
 
 diff --git a/test/verify/check-openshift b/test/verify/check-openshift
-index 5c404e5..3aebb52 100755
+index 5c404e5..6b2236d 100755
 --- a/test/verify/check-openshift
 +++ b/test/verify/check-openshift
 @@ -51,7 +51,7 @@ def wait_project(machine, project):
@@ -192,7 +192,7 @@ index 5c404e5..3aebb52 100755
          b.set_val("#identities", "anypassword:abc123")
          b.click(".btn-primary")
 -        self.assertEqual(b.text(".dialog-error"), "The name contains invalid characters")
-+        b.wait_in_text(".dialog-error", "The member name contains invalid characters.")
++        b.wait_in_text(".dialog-error", "The name contains invalid characters")
  
          # email-style user name should be accepted
          b.set_val("#user_name", "bar@baz.com")
@@ -295,5 +295,5 @@ index 1af2c44..5be8aed 100644
              sleep 0.5
          done
 -- 
-2.9.4
+2.13.5
 

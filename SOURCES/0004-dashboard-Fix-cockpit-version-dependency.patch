@@ -1,7 +1,7 @@
-From ad73c23cafd65d2f480ffb068974a9a2c5b5e2a9 Mon Sep 17 00:00:00 2001
+From 8d72145996bf1937d2cf37a29bbf56dfadedc8e7 Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Thu, 11 May 2017 16:11:25 +0200
-Subject: [PATCH 04/16] dashboard: Fix cockpit version dependency
+Subject: [PATCH 04/23] dashboard: Fix cockpit version dependency
 
 The dashboard requires cockpit 138, not 138.x.
 ---
@@ -22,5 +22,5 @@ index 1ba5b34..4e739e3 100644
  
      "dashboard": {
 -- 
-2.9.4
+2.13.5
 

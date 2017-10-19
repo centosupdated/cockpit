@@ -1,7 +1,7 @@
-From 405d8a8c1400f9b8f1630bd6f148a52d18070c57 Mon Sep 17 00:00:00 2001
+From 6404940c47114a46a4ab42b6326dfa3bc0d4f504 Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Wed, 26 Apr 2017 08:09:52 +0200
-Subject: [PATCH 15/16] test: Fix docker storage tests
+Subject: [PATCH 15/23] test: Fix docker storage tests
 
 Original commits
 06c376a6848fc1418425ea8702e229941dca1c3e
@@ -37,5 +37,5 @@ index 37f2da7..bc15609 100755
  
          b.click("#storage-drives tr:contains(DISK1)")
 -- 
-2.9.4
+2.13.5
 

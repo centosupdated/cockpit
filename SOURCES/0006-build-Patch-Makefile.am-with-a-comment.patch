@@ -1,7 +1,7 @@
-From f6499321ce97da662e55c9a39f7cac9fc2a43131 Mon Sep 17 00:00:00 2001
+From c7ef25a033e64571158d4dda57f37f2b29343bae Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Wed, 17 May 2017 08:47:54 +0200
-Subject: [PATCH 06/16] build: Patch Makefile.am with a comment
+Subject: [PATCH 06/23] build: Patch Makefile.am with a comment
 
 Our patch/build system requires this currently, otherwise
 it'll try to regenerate the config.
@@ -20,10 +20,10 @@ index b21f70d..7c9cbfb 100644
  
  NULL =
 diff --git a/Makefile.in b/Makefile.in
-index 44c04bb..67484bb 100644
+index bbd7317..6679b02 100644
 --- a/Makefile.in
 +++ b/Makefile.in
-@@ -8380,6 +8380,8 @@ uninstall-man: uninstall-man1 uninstall-man5 uninstall-man8
+@@ -8381,6 +8381,8 @@ uninstall-man: uninstall-man1 uninstall-man5 uninstall-man8
  
  .PRECIOUS: Makefile
  
@@ -33,5 +33,5 @@ index 44c04bb..67484bb 100644
  
  clean-local::
 -- 
-2.9.4
+2.13.5
 

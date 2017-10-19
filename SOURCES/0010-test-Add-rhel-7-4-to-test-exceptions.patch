@@ -1,7 +1,7 @@
-From f3602d50c02c21c4ce361c05b03b6d86e9323711 Mon Sep 17 00:00:00 2001
+From b656ce7e783ef9932653bf15f1bb7ed67089310c Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Tue, 20 Jun 2017 14:08:16 +0200
-Subject: [PATCH 10/16] test: Add rhel-7-4 to test exceptions
+Subject: [PATCH 10/23] test: Add rhel-7-4 to test exceptions
 
 These tests need to behave differently on rhel-7-4, not just rhel-7.
 
@@ -102,5 +102,5 @@ index edbd336..60cd27b 100755
          m = self.machine
          b = self.browser
 -- 
-2.9.4
+2.13.5
 

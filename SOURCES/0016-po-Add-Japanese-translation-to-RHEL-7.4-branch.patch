@@ -1,7 +1,7 @@
-From 60adc512e58fc035e29a748b76fce04d278758e0 Mon Sep 17 00:00:00 2001
+From b1ab66afcd4ecf7c3ff41b117ef1c27ca082e710 Mon Sep 17 00:00:00 2001
 From: Stef Walter <stefw@redhat.com>
 Date: Thu, 22 Jun 2017 17:45:22 +0200
-Subject: [PATCH 16/16] po: Add Japanese translation to RHEL 7.4 branch
+Subject: [PATCH 16/23] po: Add Japanese translation to RHEL 7.4 branch
 
 This translation is ready for use on Zanata and is at 100%
 translated.
@@ -8721,5 +8721,5 @@ index 0000000..82b8fc3
 +"{{ condition.message }}。タイムスタンプ: {{ condition.lastTransitionTime }} エラー数: {{ "
 +"condition.generation }}"
 -- 
-2.9.4
+2.13.5
 

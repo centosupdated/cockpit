@@ -1,7 +1,7 @@
-From 536ca81ea5d5f7b8f7629e7a73c399e562bb2f5f Mon Sep 17 00:00:00 2001
+From 96a6846bb9acc0e5ebcf398a0a0b127c2ae9748f Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Thu, 15 Jun 2017 16:27:34 +0200
-Subject: [PATCH 09/16] test: Add allowed journal message
+Subject: [PATCH 09/23] test: Add allowed journal message
 
 Bug https://bugzilla.redhat.com/show_bug.cgi?id=1461893
 
@@ -36,5 +36,5 @@ index 0be3f24..1594265 100755
          "Journal file.*truncated, ignoring file.",
      ]
 -- 
-2.9.4
+2.13.5
 

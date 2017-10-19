@@ -1,7 +1,7 @@
-From dabb3c58d7b3e81e7a8f3fb12e319e62ee873a2a Mon Sep 17 00:00:00 2001
+From 14de9feb7960d07c566599aaa5d91a013ce28d4e Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Wed, 17 May 2017 08:39:37 +0200
-Subject: [PATCH 05/16] ssh: Fix cockpit version dependency
+Subject: [PATCH 05/23] ssh: Fix cockpit version dependency
 
 The ssh package requires cockpit 138, not 138.x, since it's a
 patched version of 138.
@@ -26,5 +26,5 @@ index 183ef57..8c7b5af 100644
      "priority": 100,
      "bridges": [
 -- 
-2.9.4
+2.13.5
 

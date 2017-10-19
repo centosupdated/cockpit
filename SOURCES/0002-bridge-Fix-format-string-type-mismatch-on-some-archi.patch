@@ -1,7 +1,7 @@
-From b48c29b7999448c504f132f45f6055b065ff084f Mon Sep 17 00:00:00 2001
+From 9a92996334750d03cae64eddcb67297c334d4185 Mon Sep 17 00:00:00 2001
 From: Martin Pitt <mpitt@redhat.com>
 Date: Sun, 23 Apr 2017 22:31:14 +0200
-Subject: [PATCH 02/16] bridge: Fix format string type mismatch on some
+Subject: [PATCH 02/23] bridge: Fix format string type mismatch on some
  architectures
 
 On some architectures a time_t is "long long", not "long", and
@@ -44,5 +44,5 @@ index 7838735..3b25d6e 100644
      return g_strdup ("-");
    else
 -- 
-2.9.4
+2.13.5
 

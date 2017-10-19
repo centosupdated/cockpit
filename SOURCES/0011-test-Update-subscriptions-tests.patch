@@ -1,7 +1,7 @@
-From 82500f0c24c4d2eb26d4bf675a17fff8519bb845 Mon Sep 17 00:00:00 2001
+From 084f199258196fe0cc32d7871a057357f40bffe3 Mon Sep 17 00:00:00 2001
 From: Dominik Perpeet <dperpeet@redhat.com>
 Date: Fri, 28 Apr 2017 08:25:38 +0200
-Subject: [PATCH 11/16] test: Update subscriptions tests
+Subject: [PATCH 11/23] test: Update subscriptions tests
 
 Original commit
 45d22efb4dffd637aca56e5e6c2c2e40683f2c13
@@ -88,5 +88,5 @@ index 9932bac..1167ecf 100755
          # enter key and org
          b.set_val("#subscription-register-key", "awesome_os_pool")
 -- 
-2.9.4
+2.13.5
 

@@ -4,7 +4,7 @@
 #
 
 %define branding auto
-%define rev 9
+%define rev 10
 
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
@@ -55,6 +55,13 @@ Patch13:       0013-test-Update-openshift-tests-to-master.patch
 Patch14:       0014-networkmanager-Don-t-use-complex-checkpoints-with-NM.patch
 Patch15:       0015-test-Fix-docker-storage-tests.patch
 Patch16:       0016-po-Add-Japanese-translation-to-RHEL-7.4-branch.patch
+Patch17:       0017-spec-Tests-package-should-only-require-stable-cockpi.patch
+Patch18:       0018-test-Modify-tests-to-work-with-stable-cockpit-on-rhe.patch
+Patch19:       0019-tests-Skip-most-of-check-openshift-TestRegistry.test.patch
+Patch20:       0020-bots-Add-known-issue-for-SELinux-denying-NetworkMana.patch
+Patch21:       0021-ws-Only-set-certificate-group-if-current-we-have-one.patch
+Patch22:       0022-systemd-Put-Install-section-into-foo.timer.patch
+Patch23:       0023-lib-Fix-remote-hosts-with-nonstandard-port.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -608,6 +615,13 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %changelog
+* Wed Sep 20 2017 Martin Pitt <mpitt@redhat.com> 138-10
+- Backport upstream patches to fix integration tests
+- Fix unit test failure in mock with nspawn
+- Fix created timer units so that they can actually get enabled and started
+  rhbz#1478832
+- Fix connecting to remote servers with non-standard ssh port rhbz#1478828
+
 * Thu Jun 22 2017 Dominik Perpeet <dperpeet@redhat.com> 138-9
 - Add Japanese translation rhbz#1461085
 
