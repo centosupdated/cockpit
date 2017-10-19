@@ -29,7 +29,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        148
+Version:        151
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -98,7 +98,7 @@ machines.
 %{_docdir}/%{name}/COPYING
 %{_docdir}/%{name}/README.md
 %dir %{_datadir}/%{name}
-%{_datadir}/appdata/cockpit.appdata.xml
+%{_datadir}/metainfo/cockpit.appdata.xml
 %{_datadir}/applications/cockpit.desktop
 %{_datadir}/pixmaps/cockpit.png
 %doc %{_mandir}/man1/cockpit.1.gz
@@ -621,6 +621,9 @@ The Cockpit component for installing package updates, via PackageKit.
 
 
 %changelog
+* Thu Sep 21 2017 Martin Pitt <mpitt@redhat.com> 151-1
+- Fix tooltip on "Edit Server" button on Dashboard rhbz#1449887
+
 * Fri Aug 04 2017 Martin Pitt <mpitt@redhat.com> 148-1
 - Update Cluster/Registry Image tags design to current Openshift Web Console
 - Delete Kubernetes session tokens on logout
