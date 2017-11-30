@@ -29,7 +29,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        151
+Version:        155
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -230,6 +230,11 @@ rm %{buildroot}/%{_libexecdir}/cockpit-stub
 touch kubernetes.list
 %endif
 
+# On RHEL, apps/ovirt are not currently built
+%if 0%{?rhel}
+rm -rf %{buildroot}/%{_datadir}/%{name}/apps %{buildroot}/%{_datadir}/%{name}/ovirt
+%endif
+
 sed -i "s|%{buildroot}||" *.list
 
 # Build the package lists for debug package, and move debug files to installed locations
@@ -384,6 +389,13 @@ Recommends: device-mapper-multipath
 Requires: storaged-lvm2 >= 2.1.1
 Requires: storaged-iscsi >= 2.1.1
 Requires: device-mapper-multipath
+%endif
+%if 0%{?fedora}
+Requires: python3
+Requires: python3-dbus
+%else
+Requires: python
+Requires: python-dbus
 %endif
 BuildArch: noarch
 
@@ -621,6 +633,10 @@ The Cockpit component for installing package updates, via PackageKit.
 
 
 %changelog
+* Tue Nov 07 2017 Martin Pitt <mpitt@redhat.com> 155-1
+ - Add NFS client support to the Storage page
+ - Add checkboxes for common Storage encryption and mount options
+
 * Thu Sep 21 2017 Martin Pitt <mpitt@redhat.com> 151-1
 - Fix tooltip on "Edit Server" button on Dashboard rhbz#1449887
 
