@@ -301,6 +301,8 @@ embed or extend Cockpit.
 %exclude %{_docdir}/%{name}/COPYING
 %exclude %{_docdir}/%{name}/README.md
 %{_docdir}/%{name}
+/usr/share/cockpit/ovirt/*
+/usr/share/cockpit/apps/*
 
 %package machines
 Summary: Cockpit user interface for virtual machines
