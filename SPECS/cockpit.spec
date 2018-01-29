@@ -7,9 +7,9 @@
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
 
-%if 0%{?centos}
-%define rhel 0
-%endif
+#%if 0%{?centos}
+#%define rhel 0
+#%endif
 
 # for testing this already gets set in fedora.install, as we want the target
 # VERSION_ID, not the mock chroot's one
@@ -205,12 +205,12 @@ echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
-%if 0%{?centos}
-rm -rf %{buildroot}%{_datadir}/%{name}/selinux
-%else
+#%if 0%{?centos}
+#rm -rf %{buildroot}%{_datadir}/%{name}/selinux
+#%else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
-%endif
+#%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
@@ -564,7 +564,7 @@ The Cockpit component for managing networking.  This package uses NetworkManager
 
 %endif
 
-%if 0%{?rhel}%{?centos} == 0
+#%if 0%{?rhel}%{?centos} == 0
 
 %package selinux
 Summary: Cockpit SELinux package
@@ -581,7 +581,7 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 
 %files selinux -f selinux.list
 
-%endif
+#%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le s390x
 
@@ -634,6 +634,9 @@ The Cockpit component for installing package updates, via PackageKit.
 
 
 %changelog
+* Mon Jan 29 2018 Johnny Hughes <johnny@centos.org> 157-1
+- Manual CentOS Debranding
+
 * Fri Dec 08 2017 Martin Pitt <mpitt@redhat.com> 157-1
  - Correctly compute "used" space for NFS mounts
 
