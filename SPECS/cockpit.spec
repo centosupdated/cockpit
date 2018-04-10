@@ -3,6 +3,8 @@
 #  * wip 1
 #
 
+%define rev 3
+
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
@@ -20,7 +22,7 @@
 %define _hardened_build 1
 
 # define to build the dashboard
-%define build_dashboard 1
+# define build_dashboard 1
 
 %define libssh_version 0.7.1
 %if 0%{?fedora} > 0 && 0%{?fedora} < 22
@@ -33,13 +35,20 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        160
+Version:        154
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
 %else
-Release:        1%{?dist}
+Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
+Patch0:         0001-test-Fix-test-dbus-to-work-without-a-system-bus-7952.patch
+Patch1:         0002-test-Adjust-for-RHEL-7.5-image.patch
+Patch2:         0003-test-Disable-LVM-related-storaged-tests-on-RHEL-7.5.patch
+Patch3:         0004-kubernetes-Updates-to-work-with-3.7.patch
+Patch4:         0005-po-Import-Japanese-translation-updates-from-RHEL-7.5.patch
+Patch5:         0006-bridge-Forward-kill-messages.patch
+Patch999:       0999-Build-system-generated-changes-from-patches.patch
 %endif
 
 BuildRequires: pkgconfig(gio-unix-2.0)
@@ -80,11 +89,9 @@ Requires: %{name}-system = %{version}-%{release}
 
 # Optional components (for f24 we use soft deps)
 %if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
-Recommends: %{name}-dashboard = %{version}-%{release}
 Recommends: %{name}-networkmanager = %{version}-%{release}
 Recommends: %{name}-storaged = %{version}-%{release}
-Recommends: sscg >= 2.0.4
-%ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
+%ifarch x86_64 %{arm} aarch64 ppc64le
 Recommends: %{name}-docker = %{version}-%{release}
 %endif
 Suggests: %{name}-pcp = %{version}-%{release}
@@ -121,13 +128,14 @@ if [ -n "%{patches}" ]; then
     git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
     git add -f . && git commit -a -q -m "Base" && git tag -a initial --message="initial"
     git am --whitespace=nowarn %{patches}
-    touch -r $(git diff --name-only initial..HEAD) .git
+    find dist -type f | xargs touch
+    touch -r configure.ac aclocal.m4
     rm -rf .git
 fi
 
 %build
 exec 2>&1
-%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-selinux-config-type=etc_t %{?rhel:--without-storaged-iscsi-sessions} %{!?build_dashboard:--disable-ssh}
+%configure --disable-silent-rules --with-cockpit-user=cockpit-ws --with-branding=auto --with-selinux-config-type=etc_t %{?rhel:--without-storaged-iscsi-sessions} %{!?build_dashboard:--disable-ssh}
 make -j4 %{?extra_flags} all
 
 %check
@@ -201,8 +209,14 @@ find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
 echo '%dir %{_datadir}/%{name}/packagekit' >> packagekit.list
 find %{buildroot}%{_datadir}/%{name}/packagekit -type f >> packagekit.list
 
+echo '%dir %{_datadir}/%{name}/apps' >> packagekit.list
+find %{buildroot}%{_datadir}/%{name}/apps -type f >> packagekit.list
+
 echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
+
+echo '%dir %{_datadir}/%{name}/ovirt' > ovirt.list
+find %{buildroot}%{_datadir}/%{name}/ovirt -type f >> ovirt.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
 %if 0%{?centos}
@@ -212,7 +226,7 @@ echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
 %endif
 
-%ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
+%ifarch x86_64 %{arm} aarch64 ppc64le s390x
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
 find %{buildroot}%{_datadir}/%{name}/docker -type f >> docker.list
 %else
@@ -235,9 +249,6 @@ rm %{buildroot}/%{_libexecdir}/cockpit-stub
 touch kubernetes.list
 %endif
 
-# On RHEL and CentOS, apps/ovirt are not currently built
-rm -rf %{buildroot}/%{_datadir}/%{name}/apps %{buildroot}/%{_datadir}/%{name}/ovirt
-
 sed -i "s|%{buildroot}||" *.list
 
 # Build the package lists for debug package, and move debug files to installed locations
@@ -251,8 +262,6 @@ rm -rf %{buildroot}/usr/src/debug
 # On RHEL kdump, subscriptions, networkmanager, selinux, and sosreport are part of the system package
 %if 0%{?rhel}
 cat kdump.list subscriptions.list sosreport.list networkmanager.list selinux.list >> system.list
-rm %{buildroot}/usr/share/metainfo/org.cockpit-project.cockpit-sosreport.metainfo.xml
-rm %{buildroot}/usr/share/pixmaps/cockpit-sosreport.png
 %endif
 
 %find_lang %{name}
@@ -260,8 +269,12 @@ rm %{buildroot}/usr/share/pixmaps/cockpit-sosreport.png
 # dwz has trouble with the go binaries
 # https://fedoraproject.org/wiki/PackagingDrafts/Go
 %global _dwz_low_mem_die_limit 0
+%if 0%{?fedora} >= 27 || 0%{?rhel} >= 8
+%global _debugsource_packages 1
+%global _debuginfo_subpackages 0
+%endif
 
-%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} "%{_builddir}/%{?buildsubdir}"
+%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} %{?_debugsource_packages:-S debugsourcefiles.list} "%{_builddir}/%{?buildsubdir}"
 
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
@@ -313,6 +326,18 @@ Requires: libvirt-client
 The Cockpit components for managing virtual machines.
 
 %files machines -f machines.list
+
+%package ovirt
+Summary: Cockpit user interface for oVirt virtual machines
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-system >= %{required_base}
+Requires: libvirt
+Requires: libvirt-client
+
+%description ovirt
+The Cockpit components for managing oVirt virtual machines.
+
+%files ovirt -f ovirt.list
 
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
@@ -373,27 +398,51 @@ if type semanage >/dev/null 2>&1; then
 else
     chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh || true
 fi
+%if 0%{?fedora} > 0 && 0%{?fedora} >= 26
+if type semodule >/dev/null 2>&1; then
+    tmp=$(mktemp -d)
+    echo 'module local 1.0; require { type cockpit_ws_exec_t; type cockpit_ws_t; class file execute_no_trans; } allow cockpit_ws_t cockpit_ws_exec_t:file execute_no_trans;' > "$tmp/local.te"
+    checkmodule -M -m -o "$tmp/local.mod" "$tmp/local.te"
+    semodule_package -o "$tmp/local.pp" -m "$tmp/local.mod"
+    semodule -i "$tmp/local.pp"
+    rm -rf "$tmp"
+fi
+%endif
 %endif
 
+# storaged on RHEL 7.4 and Fedora < 27, udisks on newer ones
+# Recommends: not supported in RHEL < 8
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
 Requires: %{name}-shell >= %{required_base}
+%if (0%{?rhel} == 7 && "%{os_version_id}" == "7.4") || 0%{?centos} == 7
 Requires: storaged >= 2.1.1
-%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
-Recommends: storaged-lvm2 >= 2.1.1
-Recommends: storaged-iscsi >= 2.1.1
-Recommends: device-mapper-multipath
-%else
 Requires: storaged-lvm2 >= 2.1.1
 Requires: storaged-iscsi >= 2.1.1
 Requires: device-mapper-multipath
-%endif
-%if 0%{?fedora}
-Requires: python3
-Requires: python3-dbus
 %else
-Requires: python
-Requires: python-dbus
+%if 0%{?rhel} == 7
+Requires: udisks2 >= 2.6
+# FIXME: udisks2 modules not yet available on 7.5
+%if "%{os_version_id}" != "7.5"
+Requires: udisks2-lvm2 >= 2.6
+Requires: udisks2-iscsi >= 2.6
+%endif
+Requires: device-mapper-multipath
+%else
+%if 0%{?fedora} >= 27 || 0%{?rhel} >= 8
+Requires: udisks2 >= 2.6
+Recommends: udisks2-lvm2 >= 2.6
+Recommends: udisks2-iscsi >= 2.6
+Recommends: device-mapper-multipath
+%else
+# Fedora < 27
+Requires: storaged >= 2.1.1
+Recommends: storaged-lvm2 >= 2.1.1
+Recommends: storaged-iscsi >= 2.1.1
+Recommends: device-mapper-multipath
+%endif
+%endif
 %endif
 BuildArch: noarch
 
@@ -473,12 +522,9 @@ The Cockpit Web Service listens on the network, and authenticates users.
 %doc %{_mandir}/man8/pam_ssh_add.8.gz
 %config(noreplace) %{_sysconfdir}/%{name}/ws-certs.d
 %config(noreplace) %{_sysconfdir}/pam.d/cockpit
-%{_datadir}/%{name}/issue/active.issue
-%{_datadir}/%{name}/issue/inactive.issue
 %{_unitdir}/cockpit.service
 %{_unitdir}/cockpit.socket
 %{_prefix}/%{__lib}/firewalld/services/cockpit.xml
-%{_prefix}/%{__lib}/tmpfiles.d/cockpit-tempfiles.conf
 %{_sbindir}/remotectl
 %{_libdir}/security/pam_ssh_add.so
 %{_libexecdir}/cockpit-ws
@@ -532,8 +578,6 @@ The Cockpit component for creating diagnostic reports with the
 sosreport tool.
 
 %files sosreport -f sosreport.list
-/usr/share/metainfo/org.cockpit-project.cockpit-sosreport.metainfo.xml
-/usr/share/pixmaps/cockpit-sosreport.png
 
 %package subscriptions
 Summary: Cockpit subscription user interface package
@@ -592,7 +636,7 @@ Summary: Cockpit user interface for Docker containers
 Requires: %{name}-bridge >= %{required_base}
 Requires: %{name}-shell >= %{required_base}
 Requires: /usr/bin/docker
-Requires: python
+Requires: python2
 
 %description docker
 The Cockpit components for interacting with Docker and user interface.
@@ -602,7 +646,7 @@ This package is not yet complete.
 
 %endif
 
-%ifarch aarch64 x86_64 ppc64le i686 s390x
+%ifarch aarch64 x86_64 ppc64le s390x
 
 %package kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
@@ -625,64 +669,32 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %endif
 
 %package packagekit
-Summary: Cockpit user interface for package updates
+Summary: Cockpit user interface for packages
 Requires: %{name}-bridge >= %{required_base}
 Requires: PackageKit
 
 %description packagekit
-The Cockpit component for installing package updates, via PackageKit.
+The Cockpit components for installing OS updates and Cockpit add-ons,
+via PackageKit.
 
 %files packagekit -f packagekit.list
 
 
 %changelog
-* Mon Jan 29 2018 Martin Pitt <mpitt@redhat.com> 160-1
- - Add check boxes for common NFS mount options
- - Redesign package list on Software Updates page and show RHEL Errata
- - Clarify Software Update status if only security updates are available
- - Add serial console to virtual Machines page and redesign the Consoles tab
- - Show more error message details for failures on virtual Machines page
+* Mon Jan 08 2018 Martin Pitt <mpitt@redhat.com> 154-3
+- Update source po for Japanese translations rhbz#1512923
+- Adjust build system to avoid build failure for the above
 
-* Fri Dec 08 2017 Martin Pitt <mpitt@redhat.com> 157-1
- - Correctly compute "used" space for NFS mounts
+* Mon Dec 11 2017 Martin Pitt <mpitt@redhat.com> 154-2
+- Update Japanese translations rhbz#1512923
 
-* Tue Nov 07 2017 Martin Pitt <mpitt@redhat.com> 155-1
- - Add NFS client support to the Storage page
- - Add checkboxes for common Storage encryption and mount options
+* Tue Oct 17 2017 Martin Pitt <mpitt@redhat.com> 154-1
+- Rebase to version 154, drop all patches rhbz#1470780
+- This allows ssh keys to be loaded from arbitrary directories
+  rhbz#1425887
 
-* Thu Sep 21 2017 Martin Pitt <mpitt@redhat.com> 151-1
-- Fix tooltip on "Edit Server" button on Dashboard rhbz#1449887
-
-* Fri Aug 04 2017 Martin Pitt <mpitt@redhat.com> 148-1
-- Update Cluster/Registry Image tags design to current Openshift Web Console
-- Delete Kubernetes session tokens on logout
-- Detect unregistered RHEL systems on Software Updates page
-
-* Thu Jul 27 2017 Dominik Perpeet <dperpeet@redhat.com> 147-1
-- Update to 147 release
-- Add "Software Updates" page for packages
-- Fix Kubernetes authentication when Kubernetes configured for RBAC
-- Add configuration of account locking and password expiry to Accounts page
-- Consistently ignore loopback traffic on all network load graphs
-- Add ABRT integration to the System page
-- Resize the terminal dynamically to use all available space
-
-* Thu Jun 29 2017 Dominik Perpeet <dperpeet@redhat.com> 141-4
-- Bump for rebuild on more architectures
-
-* Thu Jun 29 2017 Dominik Perpeet <dperpeet@redhat.com> 141-3
-- Fix dashboard dependency rhbz#1466423
-
-* Mon Jun 05 2017 Dominik Perpeet <dperpeet@redhat.com> 141-2
-- Build on more architectures
-
-* Mon Jun 05 2017 Dominik Perpeet <dperpeet@redhat.com> 141-1
-- Update to 141 release
-- Allow users to change Docker container environment variables
-- Allow auth commands to store credentials for future challenges
-- Attempt to tear down used partitions when formatting disks
-- Show the correct known_hosts path on missing/mismatching host keys
-- Set HTML content type when serving login page, for better reverse proxy operation
+* Thu Jun 22 2017 Dominik Perpeet <dperpeet@redhat.com> 138-9
+- Add Japanese translation rhbz#1461085
 
 * Wed May 24 2017 Dominik Perpeet <dperpeet@redhat.com> 138-8
 - Rebuild for new dependencies
