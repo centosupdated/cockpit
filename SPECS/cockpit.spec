@@ -3,8 +3,7 @@
 #  * wip 1
 #
 
-%define branding auto
-%define rev 10
+%define rev 3
 
 # earliest base that the subpackages work on; the instances of this get computed/updated
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
@@ -12,6 +11,12 @@
 
 %if 0%{?centos}
 %define rhel 0
+%endif
+
+# for testing this already gets set in fedora.install, as we want the target
+# VERSION_ID, not the mock chroot's one
+%if "%{!?os_version_id:1}"
+%define os_version_id %(. /etc/os-release; echo $VERSION_ID)
 %endif
 
 %define _hardened_build 1
@@ -30,38 +35,21 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            http://cockpit-project.org/
 
-Version:        138
+Version:        154
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
 %else
 Release:        %{rev}%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
+Patch0:         0001-test-Fix-test-dbus-to-work-without-a-system-bus-7952.patch
+Patch1:         0002-test-Adjust-for-RHEL-7.5-image.patch
+Patch2:         0003-test-Disable-LVM-related-storaged-tests-on-RHEL-7.5.patch
+Patch3:         0004-kubernetes-Updates-to-work-with-3.7.patch
+Patch4:         0005-po-Import-Japanese-translation-updates-from-RHEL-7.5.patch
+Patch5:         0006-bridge-Forward-kill-messages.patch
+Patch999:       0999-Build-system-generated-changes-from-patches.patch
 %endif
-
-Patch1:        0001-Fix-follow-up-issues-resulting-to-connections-betwee.patch
-Patch2:        0002-bridge-Fix-format-string-type-mismatch-on-some-archi.patch
-Patch3:        0003-shell-Fix-forwarding-binary-data-for-child-frames.patch
-Patch4:        0004-dashboard-Fix-cockpit-version-dependency.patch
-Patch5:        0005-ssh-Fix-cockpit-version-dependency.patch
-Patch6:        0006-build-Patch-Makefile.am-with-a-comment.patch
-Patch7:        0007-test-Disable-all-third-party-repos-in-semaphore.patch
-Patch8:        0008-po-Branch-translations-for-rhel-7.4.patch
-Patch9:        0009-test-Add-allowed-journal-message.patch
-Patch10:       0010-test-Add-rhel-7-4-to-test-exceptions.patch
-Patch11:       0011-test-Update-subscriptions-tests.patch
-Patch12:       0012-test-Test-machine-keys-against-md5-and-non-md5.patch
-Patch13:       0013-test-Update-openshift-tests-to-master.patch
-Patch14:       0014-networkmanager-Don-t-use-complex-checkpoints-with-NM.patch
-Patch15:       0015-test-Fix-docker-storage-tests.patch
-Patch16:       0016-po-Add-Japanese-translation-to-RHEL-7.4-branch.patch
-Patch17:       0017-spec-Tests-package-should-only-require-stable-cockpi.patch
-Patch18:       0018-test-Modify-tests-to-work-with-stable-cockpit-on-rhe.patch
-Patch19:       0019-tests-Skip-most-of-check-openshift-TestRegistry.test.patch
-Patch20:       0020-bots-Add-known-issue-for-SELinux-denying-NetworkMana.patch
-Patch21:       0021-ws-Only-set-certificate-group-if-current-we-have-one.patch
-Patch22:       0022-systemd-Put-Install-section-into-foo.timer.patch
-Patch23:       0023-lib-Fix-remote-hosts-with-nonstandard-port.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -69,7 +57,7 @@ BuildRequires: pkgconfig(polkit-agent-1) >= 0.105
 BuildRequires: pam-devel
 
 BuildRequires: autoconf automake
-BuildRequires: /usr/bin/python
+BuildRequires: /usr/bin/python2
 BuildRequires: intltool
 %if %{defined build_dashboard}
 BuildRequires: libssh-devel >= %{libssh_version}
@@ -109,6 +97,7 @@ Recommends: %{name}-docker = %{version}-%{release}
 Suggests: %{name}-pcp = %{version}-%{release}
 Suggests: %{name}-kubernetes = %{version}-%{release}
 Suggests: %{name}-selinux = %{version}-%{release}
+Suggests: %{name}-packagekit = %{version}-%{release}
 
 %endif
 
@@ -121,7 +110,7 @@ machines.
 %{_docdir}/%{name}/COPYING
 %{_docdir}/%{name}/README.md
 %dir %{_datadir}/%{name}
-%{_datadir}/appdata/cockpit.appdata.xml
+%{_datadir}/metainfo/cockpit.appdata.xml
 %{_datadir}/applications/cockpit.desktop
 %{_datadir}/pixmaps/cockpit.png
 %doc %{_mandir}/man1/cockpit.1.gz
@@ -134,13 +123,14 @@ machines.
 # generated and source file changes
 # Keep this in sync with tools/debian/rules.
 if [ -n "%{patches}" ]; then
-	git init
-	git config user.email "unused@example.com" && git config user.name "Unused"
-	git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
-	git add -f . && git commit -a -q -m "Base" && git tag -a initial --message="initial"
-	git am --whitespace=nowarn %{patches}
-	touch -r $(git diff --name-only initial..HEAD) .git aclocal.m4
-	rm -rf .git
+    git init
+    git config user.email "unused@example.com" && git config user.name "Unused"
+    git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
+    git add -f . && git commit -a -q -m "Base" && git tag -a initial --message="initial"
+    git am --whitespace=nowarn %{patches}
+    find dist -type f | xargs touch
+    touch -r configure.ac aclocal.m4
+    rm -rf .git
 fi
 
 %build
@@ -216,8 +206,17 @@ find %{buildroot}%{_datadir}/%{name}/networkmanager -type f >> networkmanager.li
 echo '%dir %{_datadir}/%{name}/ostree' > ostree.list
 find %{buildroot}%{_datadir}/%{name}/ostree -type f >> ostree.list
 
+echo '%dir %{_datadir}/%{name}/packagekit' >> packagekit.list
+find %{buildroot}%{_datadir}/%{name}/packagekit -type f >> packagekit.list
+
+echo '%dir %{_datadir}/%{name}/apps' >> packagekit.list
+find %{buildroot}%{_datadir}/%{name}/apps -type f >> packagekit.list
+
 echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
+
+echo '%dir %{_datadir}/%{name}/ovirt' > ovirt.list
+find %{buildroot}%{_datadir}/%{name}/ovirt -type f >> ovirt.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
 %if 0%{?centos}
@@ -270,8 +269,12 @@ cat kdump.list subscriptions.list sosreport.list networkmanager.list selinux.lis
 # dwz has trouble with the go binaries
 # https://fedoraproject.org/wiki/PackagingDrafts/Go
 %global _dwz_low_mem_die_limit 0
+%if 0%{?fedora} >= 27 || 0%{?rhel} >= 8
+%global _debugsource_packages 1
+%global _debuginfo_subpackages 0
+%endif
 
-%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} "%{_builddir}/%{?buildsubdir}"
+%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} %{?_debugsource_packages:-S debugsourcefiles.list} "%{_builddir}/%{?buildsubdir}"
 
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
@@ -281,6 +284,8 @@ cat kdump.list subscriptions.list sosreport.list networkmanager.list selinux.lis
 
 # -------------------------------------------------------------------------------
 # Sub-packages
+
+%define __lib lib
 
 %package bridge
 Summary: Cockpit bridge server-side component
@@ -322,6 +327,18 @@ The Cockpit components for managing virtual machines.
 
 %files machines -f machines.list
 
+%package ovirt
+Summary: Cockpit user interface for oVirt virtual machines
+Requires: %{name}-bridge >= %{required_base}
+Requires: %{name}-system >= %{required_base}
+Requires: libvirt
+Requires: libvirt-client
+
+%description ovirt
+The Cockpit components for managing oVirt virtual machines.
+
+%files ovirt -f ovirt.list
+
 %package ostree
 Summary: Cockpit user interface for rpm-ostree
 # Requires: Uses new translations functionality
@@ -358,37 +375,74 @@ Cockpit support for reading PCP metrics and loading PCP archives.
 
 %if %{defined build_dashboard}
 %package dashboard
-Summary: Cockpit SSH remoting and dashboard
+Summary: Cockpit remote servers and dashboard
 Requires: libssh >= %{libssh_version}
-Provides: %{name}-ssh
+Provides: %{name}-ssh = %{version}-%{release}
 # nothing depends on the dashboard, but we can't use it with older versions of the bridge
 Conflicts: %{name}-bridge < 135
 Conflicts: %{name}-ws < 135
 
 %description dashboard
-Cockpit support for remoting to other servers, bastion hosts, and a basic dashboard
+Cockpit support for connecting to remote servers (through ssh),
+bastion hosts, and a basic dashboard.
 
 %files dashboard -f dashboard.list
 %{_libexecdir}/cockpit-ssh
 
 %post dashboard
 # HACK: Until policy changes make it downstream
-# https://bugzilla.redhat.com/show_bug.cgi?id=1381331
-test -f %{_bindir}/chcon && chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh
+echo "Applying workaround for broken SELinux policy: https://bugzilla.redhat.com/show_bug.cgi?id=1381331" >&2
+if type semanage >/dev/null 2>&1; then
+    semanage fcontext -a %{_libexecdir}/cockpit-ssh -t cockpit_ws_exec_t || true
+    restorecon %{_libexecdir}/cockpit-ssh || true
+else
+    chcon -t cockpit_ws_exec_t %{_libexecdir}/cockpit-ssh || true
+fi
+%if 0%{?fedora} > 0 && 0%{?fedora} >= 26
+if type semodule >/dev/null 2>&1; then
+    tmp=$(mktemp -d)
+    echo 'module local 1.0; require { type cockpit_ws_exec_t; type cockpit_ws_t; class file execute_no_trans; } allow cockpit_ws_t cockpit_ws_exec_t:file execute_no_trans;' > "$tmp/local.te"
+    checkmodule -M -m -o "$tmp/local.mod" "$tmp/local.te"
+    semodule_package -o "$tmp/local.pp" -m "$tmp/local.mod"
+    semodule -i "$tmp/local.pp"
+    rm -rf "$tmp"
+fi
+%endif
 %endif
 
+# storaged on RHEL 7.4 and Fedora < 27, udisks on newer ones
+# Recommends: not supported in RHEL < 8
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
 Requires: %{name}-shell >= %{required_base}
+%if (0%{?rhel} == 7 && "%{os_version_id}" == "7.4") || 0%{?centos} == 7
 Requires: storaged >= 2.1.1
-%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
-Recommends: storaged-lvm2 >= 2.1.1
-Recommends: storaged-iscsi >= 2.1.1
-Recommends: device-mapper-multipath
-%else
 Requires: storaged-lvm2 >= 2.1.1
 Requires: storaged-iscsi >= 2.1.1
 Requires: device-mapper-multipath
+%else
+%if 0%{?rhel} == 7
+Requires: udisks2 >= 2.6
+# FIXME: udisks2 modules not yet available on 7.5
+%if "%{os_version_id}" != "7.5"
+Requires: udisks2-lvm2 >= 2.6
+Requires: udisks2-iscsi >= 2.6
+%endif
+Requires: device-mapper-multipath
+%else
+%if 0%{?fedora} >= 27 || 0%{?rhel} >= 8
+Requires: udisks2 >= 2.6
+Recommends: udisks2-lvm2 >= 2.6
+Recommends: udisks2-iscsi >= 2.6
+Recommends: device-mapper-multipath
+%else
+# Fedora < 27
+Requires: storaged >= 2.1.1
+Recommends: storaged-lvm2 >= 2.1.1
+Recommends: storaged-iscsi >= 2.1.1
+Recommends: device-mapper-multipath
+%endif
+%endif
 %endif
 BuildArch: noarch
 
@@ -434,10 +488,10 @@ This package contains the Cockpit shell and system configuration interfaces.
 
 %package tests
 Summary: Tests for Cockpit
-Requires: %{name}-bridge >= %{version}-%{release}
-Requires: %{name}-system >= %{version}-%{release}
+Requires: %{name}-bridge >= 138
+Requires: %{name}-system >= 138
 Requires: openssh-clients
-Provides: %{name}-test-assets
+Provides: %{name}-test-assets = %{version}-%{release}
 Obsoletes: %{name}-test-assets < 132
 
 %description tests
@@ -445,7 +499,7 @@ This package contains tests and files used while testing Cockpit.
 These files are not required for running Cockpit.
 
 %files tests
-%{_unitdir}/cockpit.service.d
+%config(noreplace) %{_sysconfdir}/cockpit/cockpit.conf
 %{_datadir}/%{name}/playground
 %{_prefix}/lib/cockpit-test-assets
 
@@ -470,7 +524,7 @@ The Cockpit Web Service listens on the network, and authenticates users.
 %config(noreplace) %{_sysconfdir}/pam.d/cockpit
 %{_unitdir}/cockpit.service
 %{_unitdir}/cockpit.socket
-%{_prefix}/lib/firewalld/services/cockpit.xml
+%{_prefix}/%{__lib}/firewalld/services/cockpit.xml
 %{_sbindir}/remotectl
 %{_libdir}/security/pam_ssh_add.so
 %{_libexecdir}/cockpit-ws
@@ -581,8 +635,8 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 Summary: Cockpit user interface for Docker containers
 Requires: %{name}-bridge >= %{required_base}
 Requires: %{name}-shell >= %{required_base}
-Requires: docker >= 1.3.0
-Requires: python
+Requires: /usr/bin/docker
+Requires: python2
 
 %description docker
 The Cockpit components for interacting with Docker and user interface.
@@ -614,13 +668,30 @@ cluster. Installed on the Kubernetes master. This package is not yet complete.
 %{_libexecdir}/cockpit-stub
 %endif
 
+%package packagekit
+Summary: Cockpit user interface for packages
+Requires: %{name}-bridge >= %{required_base}
+Requires: PackageKit
+
+%description packagekit
+The Cockpit components for installing OS updates and Cockpit add-ons,
+via PackageKit.
+
+%files packagekit -f packagekit.list
+
+
 %changelog
-* Wed Sep 20 2017 Martin Pitt <mpitt@redhat.com> 138-10
-- Backport upstream patches to fix integration tests
-- Fix unit test failure in mock with nspawn
-- Fix created timer units so that they can actually get enabled and started
-  rhbz#1478832
-- Fix connecting to remote servers with non-standard ssh port rhbz#1478828
+* Mon Jan 08 2018 Martin Pitt <mpitt@redhat.com> 154-3
+- Update source po for Japanese translations rhbz#1512923
+- Adjust build system to avoid build failure for the above
+
+* Mon Dec 11 2017 Martin Pitt <mpitt@redhat.com> 154-2
+- Update Japanese translations rhbz#1512923
+
+* Tue Oct 17 2017 Martin Pitt <mpitt@redhat.com> 154-1
+- Rebase to version 154, drop all patches rhbz#1470780
+- This allows ssh keys to be loaded from arbitrary directories
+  rhbz#1425887
 
 * Thu Jun 22 2017 Dominik Perpeet <dperpeet@redhat.com> 138-9
 - Add Japanese translation rhbz#1461085
