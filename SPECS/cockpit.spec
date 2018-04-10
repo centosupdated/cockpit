@@ -7,9 +7,9 @@
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
 
-#%if 0%{?centos}
-#%define rhel 0
-#%endif
+%if 0%{?centos}
+%define rhel 0
+%endif
 
 # for testing this already gets set in fedora.install, as we want the target
 # VERSION_ID, not the mock chroot's one
@@ -38,9 +38,12 @@ Version:        160
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
 %else
-Release:        1%{?dist}
+Release:        3%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
+
+Patch1:        0001-storaged-Drop-VDO-async-option-8679.patch
+Patch999:      0999-Build-system-generated-changes-from-patches.patch
 
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -205,12 +208,12 @@ echo '%dir %{_datadir}/%{name}/machines' > machines.list
 find %{buildroot}%{_datadir}/%{name}/machines -type f >> machines.list
 
 # on CentOS systems we don't have the required setroubleshoot-server packages
-#%if 0%{?centos}
-#rm -rf %{buildroot}%{_datadir}/%{name}/selinux
-#%else
+%if 0%{?centos}
+rm -rf %{buildroot}%{_datadir}/%{name}/selinux
+%else
 echo '%dir %{_datadir}/%{name}/selinux' > selinux.list
 find %{buildroot}%{_datadir}/%{name}/selinux -type f >> selinux.list
-#%endif
+%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le i686 s390x
 echo '%dir %{_datadir}/%{name}/docker' > docker.list
@@ -235,8 +238,10 @@ rm %{buildroot}/%{_libexecdir}/cockpit-stub
 touch kubernetes.list
 %endif
 
-# On RHEL and CentOS, apps/ovirt are not currently built
+# On RHEL, apps/ovirt are not currently built
+%if 0%{?rhel}
 rm -rf %{buildroot}/%{_datadir}/%{name}/apps %{buildroot}/%{_datadir}/%{name}/ovirt
+%endif
 
 sed -i "s|%{buildroot}||" *.list
 
@@ -260,8 +265,12 @@ rm %{buildroot}/usr/share/pixmaps/cockpit-sosreport.png
 # dwz has trouble with the go binaries
 # https://fedoraproject.org/wiki/PackagingDrafts/Go
 %global _dwz_low_mem_die_limit 0
+%if 0%{?fedora} >= 27 || 0%{?rhel} >= 8
+%global _debugsource_packages 1
+%global _debuginfo_subpackages 0
+%endif
 
-%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} "%{_builddir}/%{?buildsubdir}"
+%define find_debug_info %{_rpmconfigdir}/find-debuginfo.sh %{?_missing_build_ids_terminate_build:--strict-build-id} %{?_include_minidebuginfo:-m} %{?_find_debuginfo_dwz_opts} %{?_find_debuginfo_opts} %{?_debugsource_packages:-S debugsourcefiles.list} "%{_builddir}/%{?buildsubdir}"
 
 # Redefine how debug info is built to slip in our extra debug files
 %define __debug_install_post   \
@@ -301,8 +310,6 @@ embed or extend Cockpit.
 %exclude %{_docdir}/%{name}/COPYING
 %exclude %{_docdir}/%{name}/README.md
 %{_docdir}/%{name}
-/usr/share/cockpit/ovirt/*
-/usr/share/cockpit/apps/*
 
 %package machines
 Summary: Cockpit user interface for virtual machines
@@ -377,19 +384,15 @@ else
 fi
 %endif
 
+# storaged on RHEL 7.4 and Fedora < 27, udisks on newer ones
+# Recommends: not supported in RHEL < 8
 %package storaged
 Summary: Cockpit user interface for storage, using Storaged
 Requires: %{name}-shell >= %{required_base}
-Requires: storaged >= 2.1.1
-%if 0%{?fedora} >= 24 || 0%{?rhel} >= 8
-Recommends: storaged-lvm2 >= 2.1.1
-Recommends: storaged-iscsi >= 2.1.1
-Recommends: device-mapper-multipath
-%else
-Requires: storaged-lvm2 >= 2.1.1
-Requires: storaged-iscsi >= 2.1.1
+Requires: udisks2 >= 2.6
+Requires: udisks2-lvm2 >= 2.6
+Requires: udisks2-iscsi >= 2.6
 Requires: device-mapper-multipath
-%endif
 %if 0%{?fedora}
 Requires: python3
 Requires: python3-dbus
@@ -454,7 +457,7 @@ These files are not required for running Cockpit.
 %files tests
 %config(noreplace) %{_sysconfdir}/cockpit/cockpit.conf
 %{_datadir}/%{name}/playground
-%{_prefix}/lib/cockpit-test-assets
+%{_prefix}/%{__lib}/cockpit-test-assets
 
 %package ws
 Summary: Cockpit Web Service
@@ -568,7 +571,7 @@ The Cockpit component for managing networking.  This package uses NetworkManager
 
 %endif
 
-#%if 0%{?rhel}%{?centos} == 0
+%if 0%{?rhel}%{?centos} == 0
 
 %package selinux
 Summary: Cockpit SELinux package
@@ -585,7 +588,7 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 
 %files selinux -f selinux.list
 
-#%endif
+%endif
 
 %ifarch x86_64 %{arm} aarch64 ppc64le s390x
 
@@ -594,7 +597,7 @@ Summary: Cockpit user interface for Docker containers
 Requires: %{name}-bridge >= %{required_base}
 Requires: %{name}-shell >= %{required_base}
 Requires: /usr/bin/docker
-Requires: python
+Requires: python2
 
 %description docker
 The Cockpit components for interacting with Docker and user interface.
@@ -636,41 +639,28 @@ The Cockpit component for installing package updates, via PackageKit.
 
 %files packagekit -f packagekit.list
 
-
 %changelog
-* Wed Mar  7 2018 Johnny Hughes <johnny@centos.org> 160-1
-- Manual CentOS Debranding
+* Mon Feb 26 2018 Martin Pitt <mpitt@redhat.com> 160-3
+- storaged: Drop VDO async option rhbz#1548988
 
-* Mon Jan 29 2018 Martin Pitt <mpitt@redhat.com> 160-1
- - Add check boxes for common NFS mount options
- - Redesign package list on Software Updates page and show RHEL Errata
- - Clarify Software Update status if only security updates are available
- - Add serial console to virtual Machines page and redesign the Consoles tab
- - Show more error message details for failures on virtual Machines page
+* Mon Jan 29 2018 Martin Pitt <mpitt@redhat.com> 160-2
+- Add kubevirt Virtual Machines overview
+- Redesign package list on Software Updates page and show RHEL Errata
 
-* Fri Dec 08 2017 Martin Pitt <mpitt@redhat.com> 157-1
- - Correctly compute "used" space for NFS mounts
+* Wed Jan 10 2018 Martin Pitt <mpitt@redhat.com> 159-1
+- Update to 159 release
+- Configure data deduplication with VDO devices on Storage page
+- Add serial console to virtual Machines page and redesign the Consoles tab
+- Show more error message details for failures on virtual Machines page
 
-* Tue Nov 07 2017 Martin Pitt <mpitt@redhat.com> 155-1
- - Add NFS client support to the Storage page
- - Add checkboxes for common Storage encryption and mount options
-
-* Thu Sep 21 2017 Martin Pitt <mpitt@redhat.com> 151-1
-- Fix tooltip on "Edit Server" button on Dashboard rhbz#1449887
-
-* Fri Aug 04 2017 Martin Pitt <mpitt@redhat.com> 148-1
-- Update Cluster/Registry Image tags design to current Openshift Web Console
-- Delete Kubernetes session tokens on logout
-- Detect unregistered RHEL systems on Software Updates page
-
-* Thu Jul 27 2017 Dominik Perpeet <dperpeet@redhat.com> 147-1
-- Update to 147 release
-- Add "Software Updates" page for packages
-- Fix Kubernetes authentication when Kubernetes configured for RBAC
-- Add configuration of account locking and password expiry to Accounts page
-- Consistently ignore loopback traffic on all network load graphs
-- Add ABRT integration to the System page
-- Resize the terminal dynamically to use all available space
+* Thu Dec 14 2017 Martin Pitt <mpitt@redhat.com> 158-1
+- Update to 158 release
+- New package "cockpit-packagekit", which provides a "Software Updates" page
+  for installing package updates rhbz#1479836
+- Add NFS client support to the Storage page
+- Add checkboxes for common Storage encryption and mount options
+- Adjust cockpit-storaged dependencies to storaged → udisks2 rename
+  rhbz#1510667
 
 * Thu Jun 29 2017 Dominik Perpeet <dperpeet@redhat.com> 141-4
 - Bump for rebuild on more architectures
