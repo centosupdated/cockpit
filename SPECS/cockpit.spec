@@ -7,9 +7,9 @@
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
 
-#%if 0%{?centos}
-#%define rhel 0
-#%endif
+%if 0%{?centos}
+%define rhel 0
+%endif
 
 # for testing this already gets set in fedora.install, as we want the target
 # VERSION_ID, not the mock chroot's one
@@ -31,7 +31,7 @@
 
 # on RHEL 7.x we build subscriptions; superseded later by
 # external subscription-manager-cockpit
-%if (0%{?rhel} >= 7 && 0%{?rhel} < 8) && 0%{?centos} == 0
+%if 0%{?rhel} >= 7 && 0%{?rhel} < 8
 %define build_subscriptions 1
 %endif
 
@@ -57,21 +57,14 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            https://cockpit-project.org/
 
-Version:        173
+Version:        173.1
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
 %else
-Release:        7%{?dist}
+Release:        1%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
-
-Patch0:   0001-storaged-Fix-unhandled-promise-rejection-when-cancel.patch
-Patch1:   0002-po-Update-from-Fedora-Zanata.patch
-Patch2:   0003-common-Handle-use-of-NULL-string-in-web_response_fil.patch
-Patch3:   0004-src-Deny-using-2F-when-serving-file-paths.patch
-Patch4:   0005-common-Fix-off-by-one-error-in-flow-control.patch
-Patch999: 0999-Build-system-generated-changes-from-patches.patch
 
 BuildRequires: gcc
 BuildRequires: pkgconfig(gio-unix-2.0)
@@ -812,8 +805,10 @@ via PackageKit.
 %endif # build optional extension packages
 
 %changelog
-* Sun Nov  4 2018 Johnny Hughes <johnny@centos.org> 173-7
-- Manual CentOS Debranding
+* Tue Oct 30 2018 Martin Pitt <mpitt@redhat.com> 173.1-1
+- Crash fixes spotted by coverity rhbz#1644345
+- Fix race condition with fslist channels rhbz#1644346
+- Fix remotectl crash on errors rhbz#1644348
 
 * Tue Sep 25 2018 Martin Pitt <mpitt@redhat.com> 173-7
 - Build against fixed build root with all architectures again rhbz#1628490
