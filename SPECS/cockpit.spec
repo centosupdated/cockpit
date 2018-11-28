@@ -45,7 +45,7 @@
 %endif
 
 
-%define libssh_version 0.7.1
+%define libssh_version 0.7.1-7
 %if 0%{?fedora} > 0 && 0%{?fedora} < 22
 %define libssh_version 0.6.0
 %endif
@@ -68,12 +68,15 @@ URL:            https://cockpit-project.org/
 
 Version:        176
 %if %{defined wip}
-Release:        2.%{wip}%{?dist}
+Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
 %else
-Release:        3%{?dist}
+Release:        4%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
+
+Patch1:        0001-ssh-Use-SHA256-fingerprints-when-available.patch
+Patch9999:     9999-Build-system-generated-changes-from-patches.patch
 
 BuildRequires: gcc
 BuildRequires: pkgconfig(gio-unix-2.0)
@@ -148,7 +151,7 @@ if [ -n "%{patches}" ]; then
     git config core.autocrlf false && git config core.safecrlf false && git config gc.auto 0
     git add -f . && git commit -a -q -m "Base" && git tag -a initial --message="initial"
     git am --whitespace=nowarn %{patches}
-    touch -r $(git diff --name-only initial..HEAD) .git Makefile.in
+    touch -r $(git diff --name-only initial..HEAD) .git Makefile.in aclocal.m4
     rm -rf .git
 fi
 
@@ -789,6 +792,10 @@ The Cockpit component for installing package updates, via PackageKit.
 %endif # build optional extension packages
 
 %changelog
+* Mon Oct 29 2018 Martin Pitt <mpitt@redhat.com> 176-4
+- Switch to ssh SHA256 fingerprints, to fix crash in FIPS mode
+  rhbz#1585191
+
 * Thu Aug 30 2018 Martin Pitt <mpitt@redhat.com> 176-3
 - Storage: Offer installation of VDO on demand
 - Machines: Add disks to a virtual machine
