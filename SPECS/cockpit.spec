@@ -20,7 +20,7 @@
 %define _hardened_build 1
 
 # define to build the dashboard; i686 buildroot does not have libssh-devel
-%ifarch x86_64 %{arm} aarch64 ppc64le s390x
+%ifarch x86_64 %{arm} aarch64 ppc64le s390x %{ix86}
 %define build_dashboard 1
 %endif
 
@@ -592,7 +592,7 @@ utility setroubleshoot to diagnose and resolve SELinux issues.
 
 %files selinux -f selinux.list
 %{_datadir}/metainfo/org.cockpit-project.cockpit-selinux.metainfo.xml
-		
+
 %endif
 
 %else # build basic packages
