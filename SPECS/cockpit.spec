@@ -7,9 +7,9 @@
 # by tools/gen-spec-dependencies during "make dist", but keep a hardcoded fallback
 %define required_base 122
 
-#%if 0%{?centos}
-#%define rhel 0
-#%endif
+%if 0%{?centos}
+%define rhel 0
+%endif
 
 # for testing this already gets set in fedora.install, as we want the target
 # VERSION_ID, not the mock chroot's one
@@ -31,7 +31,7 @@
 
 # on RHEL 7.x we build subscriptions; superseded later by
 # external subscription-manager-cockpit
-%if (0%{?rhel} >= 7 && 0%{?rhel} < 8) && 0%{?centos} == 0
+%if 0%{?rhel} >= 7 && 0%{?rhel} < 8
 %define build_subscriptions 1
 %endif
 
@@ -57,7 +57,7 @@ Summary:        A user interface for Linux servers
 License:        LGPLv2+
 URL:            https://cockpit-project.org/
 
-Version:        173.1
+Version:        173.2
 %if %{defined wip}
 Release:        1.%{wip}%{?dist}
 Source0:        cockpit-%{version}.tar.gz
@@ -805,8 +805,8 @@ via PackageKit.
 %endif # build optional extension packages
 
 %changelog
-* Wed Nov 28 2018 Johnny Hughes <johnny@centos.org>
-- Manual CentOS Debranding
+* Wed Jan 30 2019 Martin Pitt <mpitt@redhat.com> 173.2-1
+- ws: Fix bug parsing invalid base64 headers rhbz#1672296
 
 * Tue Oct 30 2018 Martin Pitt <mpitt@redhat.com> 173.1-1
 - Crash fixes spotted by coverity rhbz#1644345
