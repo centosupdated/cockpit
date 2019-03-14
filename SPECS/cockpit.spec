@@ -759,7 +759,7 @@ This package is not yet complete.
 %endif
 %endif
 
-%ifarch aarch64 x86_64 ppc64le s390x %{ix86}
+%ifarch aarch64 x86_64 ppc64le s390x %{ix86} %{arm}
 
 %package -n cockpit-kubernetes
 Summary: Cockpit user interface for Kubernetes cluster
