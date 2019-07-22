@@ -1,6 +1,6 @@
 # This spec file has been automatically updated
-Version:	185.1
-Release: 1%{?dist}
+Version: 185.1
+Release: 2%{?dist}
 #
 # This file is maintained at the following location:
 # https://github.com/cockpit-project/cockpit/blob/master/tools/cockpit.spec
@@ -833,6 +833,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Sun Jul 21 2019 Alain Reguera Delagdo <areguera@centosproject.org> - 185.1-2
+- Add CentOS background image to login screen.
+
 * Fri May 24 2019 Martin Pitt <mpitt@redhat.com> - 185.1-1
 - system: Add CPU security mitigations dialog rhbz#1713186
 
