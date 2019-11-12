@@ -1,0 +1,10 @@
+--- src/branding/centos/Makefile.am.original	2019-11-10 00:25:00.631384212 -0300
++++ src/branding/centos/Makefile.am	2019-11-10 00:25:43.836027445 -0300
+@@ -1,6 +1,7 @@
+ centosbrandingdir = $(datadir)/cockpit/branding/centos
+ 
+ centosbranding_DATA = \
++	src/branding/centos/bg-plain.png \
+ 	src/branding/centos/branding.css \
+ 	$(NULL)
+ 

@@ -88,6 +88,10 @@ Source0:        cockpit-%{version}.tar.gz
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 %endif
 
+Source1:        bg-plain.png
+Patch0:         centos-00-add-bg-plain-png.patch
+Patch1:         centos-01-update-login-screen-background-image.patch
+
 BuildRequires: gcc
 BuildRequires: pkgconfig(gio-unix-2.0)
 BuildRequires: pkgconfig(json-glib-1.0)
@@ -833,8 +837,8 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
-* Sun Jul 21 2019 Alain Reguera Delagdo <areguera@centosproject.org> - 185.1-2
-- Add CentOS background image to login screen.
+* Tue Nov 12 2019 Alain Reguera Delagdo <areguera@centosproject.org> - 185.1-2
+- Update login screen with CentOS background.
 
 * Fri May 24 2019 Martin Pitt <mpitt@redhat.com> - 185.1-1
 - system: Add CPU security mitigations dialog rhbz#1713186
