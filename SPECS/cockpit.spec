@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        224
+Version:        224.1
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -91,6 +91,7 @@ BuildRequires: pkgconfig(polkit-agent-1) >= 0.105
 BuildRequires: pam-devel
 
 BuildRequires: autoconf automake
+BuildRequires: make
 BuildRequires: /usr/bin/python3
 BuildRequires: gettext >= 0.19.7
 %if %{defined build_dashboard}
@@ -742,6 +743,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Wed Aug 05 2020 Matej Marusak <mmarusak@redhat.com> - 224.1-1
+- ws: Add key usage and constraints to self-signed server certificate (rhbz#1859812)
+
 * Thu Jul 23 2020 Martin Pitt <mpitt@redhat.com> - 224-1
 - More translation updates (rhbz#1820538)
 - Some bug fixes on Services page
