@@ -1,6 +1,6 @@
 # This spec file has been automatically updated
-Version:        195.5
-Release: 2%{?dist}
+Version:        195.12
+Release: 1%{?dist}
 #
 # This file is maintained at the following location:
 # https://github.com/cockpit-project/cockpit/blob/master/tools/cockpit.spec
@@ -828,6 +828,20 @@ The Cockpit component for installing package updates, via PackageKit.
 %endif # build optional extension packages
 
 %changelog
+* Wed Jun 10 2020 Martin Pitt <mpitt@redhat.com> 195.12-1
+- Machines: Fix typo in default volume format detection in Disk Add dialog (rhbz#1833198)
+
+* Mon Jun 08 2020 Martin Pitt <mpitt@redhat.com> 195.11-1
+- Machines: Fix default volume format detection in Disk Add dialog (rhbz#1833198)
+
+* Wed Jun 03 2020 Martin Pitt <mpitt@redhat.com> 195.10-2
+- Machines: Fix volume format when adding new disks (rhbz#1833198)
+
+* Thu Apr 02 2020 Martin Pitt <mpitt@redhat.com> 195.8-2
+- Machines: Avoid D-Bus introspection to libvirt-dbus, to speed up polkit
+  operations (rhbz#1780400)
+- Machines: Fix CPU statistics (rhbz#1763641)
+
 * Fri Nov 08 2019 Martin Pitt <mpitt@redhat.com> 195.5-2
 - machines: Fix incorrect disk format when attaching existing volume
   (rhbz#1765488)
