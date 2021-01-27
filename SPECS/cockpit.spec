@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        235
+Version:        236
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -436,7 +436,6 @@ Recommends: (reportd >= 0.7.1 if abrt)
 # NPM modules which are also available as packages
 Provides: bundled(js-jquery) = 3.5.1
 Provides: bundled(js-moment) = 2.29.1
-Provides: bundled(nodejs-flot) = 0.8.3
 Provides: bundled(xstatic-bootstrap-datepicker-common) = 1.9.0
 Provides: bundled(xstatic-patternfly-common) = 3.59.5
 
@@ -698,6 +697,10 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Fri Jan 22 2021 Matej Marusak <mmarusak@redhat.com> - 236-1
+- fslist channels: Include properties of changed files
+- Internal stabilization work
+
 * Fri Jan 08 2021 Martin Pitt <mpitt@redhat.com> - 235-1
 - Login: Improved handling of SSH host keys
 - Overview: Editable motd
