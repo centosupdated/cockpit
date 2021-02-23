@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        238
+Version:        238.1
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -686,6 +686,12 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Mon Feb 22 2021 Martin Pitt <mpitt@redhat.com> - 238.1-1
+- Several UI alignment fixes
+- Re-drop unit tests from built packages
+- Metrics: Don't show swap column when no swap is present
+- Metrics: Don't show duplicate events
+
 * Wed Feb 17 2021 Martin Pitt <mpitt@redhat.com> - 238-1
 - Web server: Preserve permissions of administrator-provided certificates
 - System: Performance page shows busiest CPU cores
