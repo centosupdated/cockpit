@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        238.1
+Version:        238.2
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -686,6 +686,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Fri Mar 12 2021 Matej Marusak <mmarusak@redhat.com> - 238.2-1
+- Update translations (rhbz#1899681)
+
 * Mon Feb 22 2021 Martin Pitt <mpitt@redhat.com> - 238.1-1
 - Several UI alignment fixes
 - Re-drop unit tests from built packages
