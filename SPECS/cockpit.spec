@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        246
+Version:        247
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -712,6 +712,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Wed Jun 23 2021 Katerina Koukiou <kkoukiou@redhat.com> - 247-1
+- Metrics: Enable Grafana client setup
+
 * Tue Jun 15 2021 Martin Pitt <mpitt@redhat.com> - 246-1
 - Metrics: New PCP configuration dialog
 - Polish of the Services page
