@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        249
+Version:        250
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -718,6 +718,10 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Wed Aug 04 2021 Martin Pitt <mpitt@redhat.com> - 250-1
+- Shell: Improve admin switcher and session menu
+- Update Insights links to point to console.redhat.com (rhbz#1984841)
+
 * Wed Jul 21 2021 Matej Marusak <mmarusak@redhat.com> - 249-1
 - common: Add Content-Type for wasm
 - all: Port away from Moment.js
