@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        258
+Version:        259
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -720,6 +720,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Mon Dec 13 2021 Martin Pitt <mpitt@redhat.com> - 259-1
+- Translation updates
+
 * Thu Nov 25 2021 Martin Pitt <mpitt@redhat.com> - 258-1
 - Tweak login screen UI
 - Fix SELinux policy installation
