@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        259
+Version:        260
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -486,8 +486,6 @@ authentication via sssd/FreeIPA.
 %{_unitdir}/cockpit.socket
 %{_unitdir}/cockpit-wsinstance-http.socket
 %{_unitdir}/cockpit-wsinstance-http.service
-%{_unitdir}/cockpit-wsinstance-http-redirect.socket
-%{_unitdir}/cockpit-wsinstance-http-redirect.service
 %{_unitdir}/cockpit-wsinstance-https-factory.socket
 %{_unitdir}/cockpit-wsinstance-https-factory@.service
 %{_unitdir}/cockpit-wsinstance-https@.socket
@@ -720,6 +718,12 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Fri Jan 04 2022 Martin Pitt <mpitt@redhat.com> - 260-1
+- Certificate login validation (rhbz#1992620, CVE-2021-3698)
+- Client: Show previously used hosts
+- Client: Support port specification
+- bridge: Warning on missing cockpit-system package
+
 * Mon Dec 13 2021 Martin Pitt <mpitt@redhat.com> - 259-1
 - Translation updates
 
