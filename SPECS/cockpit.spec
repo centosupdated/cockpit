@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        258
+Version:        259
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -720,6 +720,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Wed Dec 08 2021 Marius Vollmer <mvollmer@redhat.com> - 259-1
+- storage: More information in table rows
+
 * Wed Nov 24 2021 Allison Karlitskaya <allison.karlitskaya@redhat.com> - 258-1
 - Tweak login screen UI
 - Use official VDO LVM API
