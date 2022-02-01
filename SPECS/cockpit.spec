@@ -1,5 +1,5 @@
 # This spec file has been automatically updated
-Version:        251.1
+Version:        251.3
 Release: 1%{?dist}
 #
 # Copyright (C) 2014-2020 Red Hat, Inc.
@@ -718,6 +718,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Wed Dec 15 2021 Martin Pitt <mpitt@redhat.com> - 253.1-1
+- Fix "Administrative Access" prompt for "Duo" MFA (rhbz#2032849)
+
 * Thu Sep 09 2021 Martin Pitt <mpitt@redhat.com> - 251.1-1
 - Translation updates (rhbz#1961628)
 
