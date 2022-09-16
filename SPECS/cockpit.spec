@@ -49,7 +49,7 @@ Summary:        Web Console for Linux servers
 License:        LGPLv2+
 URL:            https://cockpit-project.org/
 
-Version:        276
+Version:        276.1
 Release:        1%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 Source1:        cockpit.css.gz
@@ -661,6 +661,9 @@ via PackageKit.
 
 # The changelog is automatically generated and merged
 %changelog
+* Thu Sep 15 2022 Martin Pitt <mpitt@redhat.com> - 276.1-1
+- login: Use valid selectors when testing for :is() / :where() support (rhbz#2126044)
+
 * Mon Sep 12 2022 Martin Pitt <mpitt@redhat.com> - 276-1
 - Translation updates (rhbz#2062692)
 
